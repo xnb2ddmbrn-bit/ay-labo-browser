@@ -66,6 +66,25 @@ jobs:
                 await page.waitForSelector('#reload:enabled');
                 await page.locator('.row').first().waitFor();
                 console.log('Visible rows',await btn.innerText(),await page.locator('.row').count());
+                if(i<6){
+                  await page.locator('.row img').evaluateAll(imgs=>imgs.forEach(img=>img.loading='eager'));
+                  await page.waitForFunction(()=>Array.from(document.querySelectorAll('.row img')).every(img=>img.complete));
+                  const loaded=await page.locator('.row img').evaluateAll(imgs=>imgs.filter(img=>img.naturalWidth>0).length);
+                  console.log('Images loaded',key,loaded);
+                }
+                if(i===0 || i===4){
+                  await page.waitForFunction(()=>[...document.querySelectorAll('.meter .stamp')].every(el=>el.textContent.includes('取得')));
+                  for(const width of [390,1280]){
+                    await page.setViewportSize({width,height:780});
+                    await page.evaluate(()=>window.scrollTo(0,480));
+                    await page.waitForFunction(()=>window.scrollY>50 && Math.abs(document.querySelector('#strip').getBoundingClientRect().top)<1);
+                    const values=await page.locator('.meter .value').allTextContents();
+                    console.log('Widgets pinned',width,values);
+                    assert.equal(values.length,2);
+                    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+                    await page.evaluate(()=>window.scrollTo(0,0));
+                  }
+                }
                 if(i===4){
                   for(const source of ['autosport web','Motorsport.com 日本版']){
                     await page.getByRole('button',{name:source,exact:true}).click();
