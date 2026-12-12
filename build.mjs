@@ -7,6 +7,58 @@ async function get(url,fresh){
  const res=await fetch(url,{signal:AbortSignal.timeout(6000),headers:fresh?{'Cache-Control':'no-cache'}:{}});
  if(!res.ok)throw Error('HTTP '+res.status);return res.text()
 }
+
+function photo(raw,base){
+ try{
+  if(!raw)return
+  const u=new URL(clean(raw),base)
+  if(u.protocol==='http:')u.protocol='https:'
+  if(u.protocol!=='https:'||u.username||u.password||u.port||!/(^|\.)(yimg\.jp|yahoo\.co\.jp|as-web\.jp|motorsport\.com|motorsportimages\.com|autosport\.com)$/i.test(u.hostname))return
+  if(/(?:noimage|no_image|default[-_]|logo[._-]|placeholder|spacer\.|ogp_default)/i.test(u.pathname))return
+  return u.href
+ }catch{}
+}
+function rssImage(item,base){
+ const xml=item.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"')
+ for(const tag of xml.match(/<(?:media:thumbnail|media:content|enclosure|img)\b[^>]+>/gi)||[]){
+  if(/(?:audio|video)\//i.test(tag))continue
+  const src=photo(tag.match(/\b(?:url|src)=["']([^"']+)/i)?.[1],base)
+  if(src)return src
+ }
+ return photo(xml.match(/<image>\s*(?:<url>)?([^<]+)</i)?.[1],base)
+}
+const previews=new Map()
+async function preview(url){
+ if(!/^https:\/\/(?:news\.yahoo\.co\.jp|www\.as-web\.jp|jp\.motorsport\.com)\//.test(url))return
+ try{
+  const html=(await get(url,false)).split(/<\/head>/i)[0]
+  for(const tag of html.match(/<meta\b[^>]*>/gi)||[]){
+   if(!/(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image(?::src)?)["']/i.test(tag))continue
+   const src=photo(tag.match(/\bcontent=["']([^"']+)/i)?.[1],url)
+   if(src)return src
+  }
+ }catch{}
+}
+async function images(rows,key){
+ const queue=rows.filter(r=>!r.image)
+ const count=rows.length-queue.length
+ async function next(){
+  while(queue.length){
+   const r=queue.shift()
+   if(!previews.has(r.url))previews.set(r.url,preview(r.url))
+   r.image=await previews.get(r.url)
+  }
+ }
+ await Promise.all([next(),next(),next()])
+ for(const row of rows){
+  if(row.image&&rows.filter(r=>r.image===row.image).length>2){
+    const same=row.image
+    for(const r of rows)if(r.image===same)delete r.image
+  }
+ }
+ console.log('Photos',key,count,'RSS',rows.filter(r=>r.image).length,'total',...new Set(rows.filter(r=>r.image).map(r=>new URL(r.image).hostname)))
+}
+
 async function news(i,fallback,fresh){
  const topic=['','NATION','WORLD','BUSINESS','SPORTS','TECHNOLOGY'][i];
  const xml=await get(fallback?'https://news.google.com/rss'+(topic?'/headlines/section/topic/'+topic:'')+'?hl=ja&gl=JP&ceid=JP:ja':'https://news.yahoo.co.jp/rss/topics/'+keys[i]+'.xml',fresh);
@@ -16,7 +68,7 @@ async function news(i,fallback,fresh){
  let title=tag('title'),url=tag('link'),time=Date.parse(tag('pubDate')),source=tag('source');
  if(!/^https:\/\/news\.(yahoo\.co\.jp|google\.com)\//.test(url)||!title)continue;
  if(source&&title.endsWith(' - '+source))title=title.slice(0,-source.length-3);
- rows.push({title,url,source,time});if(rows.length===12)break;
+ rows.push({title,url,source,time,image:rssImage(m[1],url)});if(rows.length===12)break;
  }
  if(!rows.length)throw Error();return {rows,source:fallback?'Google ニュース':'Yahoo!ニュース'}
 }
@@ -54,7 +106,7 @@ async function motorFeed({name,host,feed}){
     if(!url.startsWith('https://'+(address===feed?host:'news.google.com')+'/')||!title)continue;
     if(source&&title.endsWith(' - '+source))title=title.slice(0,-source.length-3);
     title=title.replace(/&#(\d{1,6});/g,(_,n)=>String.fromCodePoint(+n)).replace(/&#x([0-9a-f]{1,5});/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));
-    if(!items.some(x=>x.url===url))items.push({title,url,time,source:name});
+    if(!items.some(x=>x.url===url))items.push({title,url,time,source:name,image:rssImage(m[1],url)});
    }
    if(items.length){console.log(name,address===feed?'RSS':'Google News',items.length);return items.sort((a,b)=>b.time-a.time).slice(0,8)}
   }catch(e){console.warn(name,e.message)}
@@ -73,7 +125,24 @@ const page=`<!doctype html><html lang="ja"><meta charset=utf-8><meta name=viewpo
 button,a{color:inherit;text-decoration:none;font:inherit;cursor:pointer}button{border:none;background:none}header,.tools,.title,nav button,.row,.foot,.brand{display:flex;align-items:center;gap:14px}header,.title,.foot{justify-content:space-between}header{background:var(--box);border-bottom:1px solid var(--line);height:74px;padding:0 4%}.brand{font:italic 950 24px Arial;letter-spacing:-1px;gap:7px}.brand i{background:var(--red);color:white;transform:skew(-12deg);padding:3px 10px}.brand small{font:500 12px system-ui;letter-spacing:2px;margin-left:6px;color:var(--sub)}.tools button,.foot a{padding:9px 14px;border:1px solid var(--line);border-radius:9px;font-size:13px}.tools{font-size:13px;color:var(--sub)}.tools button{color:var(--text)}
 main{display:grid;grid-template-columns:222px minmax(0,1fr);gap:32px;width:min(92%,1300px);margin:32px auto}aside{align-self:start;background:var(--box);border:1px solid var(--line);padding:12px;border-radius:16px;position:sticky;top:18px}nav button{width:100%;border-radius:9px;padding:13px 14px;font-weight:650;margin:3px 0;white-space:nowrap}button:hover,.row:hover,.foot a:hover{background:var(--hover)}nav button.on,#reload{background:var(--red);color:white}nav button.on:after{content:'›';margin-left:auto}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}h3,.meta,.foot,.source{color:var(--sub);font-size:12px}h3{margin:15px 14px 10px;letter-spacing:1.5px}h3:not(:first-child){border-top:1px solid var(--line);padding-top:20px}h1{font-size:29px;margin:0 0 7px}.title{margin:2px 0 22px}#reload{display:flex;gap:8px;align-items:center;border-radius:9px;padding:11px 16px;font-size:14px;white-space:nowrap}#reload:disabled{opacity:.6}#list{background:var(--box);border:1px solid var(--line);border-radius:15px;overflow:hidden}.row{padding:20px 24px;gap:22px;line-height:1.6;font-weight:650;font-size:16px}.row+.row{border-top:1px solid var(--line)}.row b,.row i{font:500 14px monospace;color:var(--sub)}.row i{margin-left:auto;font-size:18px}.row:hover i,.row:hover b{color:#ff385b}.source{margin-top:4px;font-weight:400}.foot{margin-top:16px}.empty{padding:40px 22px;text-align:center;line-height:2}.empty a{display:block;text-decoration:underline}
 @media(max-width:760px){header{height:60px}.brand{font-size:20px}.brand small,#date,h3{display:none}main{display:block;margin:15px auto}aside{position:static;padding:5px;margin-bottom:20px}nav{display:flex;overflow:auto;gap:4px}nav button{width:auto;font-size:14px;padding:10px;gap:6px}nav button.on:after{display:none}svg{width:17px;height:17px}h1{font-size:22px}.row{padding:15px 12px;gap:11px;font-size:15px}.meta{font-size:11px}#reload{padding:10px;font-size:13px}.foot{flex-wrap:wrap}}
-.filters{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 15px}.filters button{border:1px solid var(--line);padding:8px 13px;border-radius:20px;font-size:13px}.filters button[aria-pressed=true]{background:var(--text);color:var(--bg)}[hidden]{display:none!important}.outlets{display:flex;gap:15px;flex-wrap:wrap;margin:14px 0;color:var(--sub);font-size:13px}.outlets a:hover{text-decoration:underline}</style><header><div class=brand><i>AY</i> LABO <small>BROWSER</small></div><div class=tools><span id=date></span><button id=theme></button></div></header><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.7</span><a id=direct target=_blank rel=noopener></a></div></section></main><script>
+.filters{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 15px}.filters button{border:1px solid var(--line);padding:8px 13px;border-radius:20px;font-size:13px}.filters button[aria-pressed=true]{background:var(--text);color:var(--bg)}[hidden]{display:none!important}.outlets{display:flex;gap:15px;flex-wrap:wrap;margin:14px 0;color:var(--sub);font-size:13px}.outlets a:hover{text-decoration:underline}
+:root{--strip:84px}html{scroll-padding-top:var(--strip)}
+#strip{position:sticky;top:0;z-index:5;background:var(--box);border-bottom:1px solid var(--line);box-shadow:0 5px 15px #0000000a}
+.meters{display:grid;grid-template-columns:1.15fr 1fr;max-width:1300px;width:92%;margin:auto}
+.meter{display:flex;align-items:center;gap:13px;padding:11px 0;min-width:0;min-height:76px}
+.meter+.meter{border-left:1px solid var(--line);padding-left:6%}
+.meter svg{width:29px;height:29px;color:#ffb437;flex:none}.meter+.meter svg{color:#679ffa}
+.meter .value{font-weight:700;font-size:16px}.meter small{font-size:12px;color:var(--sub);display:block;line-height:1.7}
+.meter .info{min-width:0}.meter .value,.meter .summary{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meter .sub{display:flex;align-items:center;gap:12px}.meter .good{color:#28bb89}.light .good{color:#00764c}.meter .warn{color:#ff765f}.light .warn{color:#bd321a}
+.meter:hover .value{text-decoration:underline}aside{top:calc(var(--strip) + 10px);max-height:calc(100dvh - var(--strip) - 24px);overflow:auto}
+main{margin-top:22px}
+.row{padding:14px 20px;gap:17px}.row img{height:82px;width:132px;flex:none;border-radius:8px;object-fit:cover;background:var(--hover)}
+.row div{overflow-wrap:anywhere}.row:has(img) b{display:none}
+@media(max-width:960px){.meter .sub{display:block}.meter{gap:8px}.meter .value{font-size:14px}}
+@media(max-width:760px){:root{--strip:92px}.meters{width:96%;grid-template-columns:1.1fr 1fr}.meter{padding:8px 5px;gap:6px}.meter+.meter{padding-left:9px}.meter svg{width:20px;height:20px}.meter small{font-size:11px}.meter .value{font-size:13px}.meter .summary{font-size:11px}.meter .sub{display:block}.meter .info{flex:1}.meter .stamp{font-variant-numeric:tabular-nums}aside{max-height:none;overflow:visible}.row{padding:13px 11px;gap:11px}.row img{width:27%;height:auto;aspect-ratio:1.22}.row:has(img) i{display:none}.row .source{font-size:11px}main{margin-top:12px}}
+@media(max-width:440px){.meter svg{display:none}.meter small{font-size:10px}}
+</style><header><div class=brand><i>AY</i> LABO <small>BROWSER</small></div><div class=tools><span id=date></span><button id=theme></button></div></header><div id=strip><div class=meters><a class=meter href="#weather" id="meter6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8"/></svg><div class=info><small>逗子市　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.8</span><a id=direct target=_blank rel=noopener></a></div></section></main><script>
 const $=s=>document.querySelector(s),keys=${JSON.stringify(keys)},labels=${JSON.stringify(labels)},links=${JSON.stringify(keys.map((_,i)=>site(i)))};
 const paths=['M3 4h18v16H3zM6 8h5v5H6zM14 8h4m-4 4h4M6 16h12','M3 10l9-7 9 7v10H3zM10 20v-7h4v7','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18','M3 4v16h18M6 15l5-6 4 3 6-8M16 4h5v5','M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6M12 14v6m-5 1h10','M3 4h18v13H3zM12 17v4m-5 0h10','M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8','M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1'];
 let active=0,seq=0,timer,light=localStorage.mode==='light',saved={};
@@ -81,11 +150,40 @@ function paint(){document.body.classList.toggle('light',light);$('#theme').textC
 paint();$('#theme').onclick=()=>{light=!light;paint();localStorage.mode=light?'light':'dark'};
 labels.forEach((name,i)=>{if(i===0||i===6)$('nav').insertAdjacentHTML('beforeend','<h3>'+(i?'地域情報':'ニュース')+'</h3>');let b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>'+name;b.onclick=()=>{if(active===i)load(true);else location.hash=keys[i]};$('nav').append(b)});
 const fmt=t=>new Date(t).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+
+let widgetTick=0;
+async function refreshMeters(force=false){
+ const run=++widgetTick;
+ await Promise.all([6,7].map(async i=>{
+  const box=$('#meter'+i),val=box.querySelector('.value'),stamp=box.querySelector('.stamp'),detail=box.querySelector('.summary');
+  try{
+   const res=await fetch('./'+keys[i]+'.json'+(force?'?v='+Date.now():''),{cache:'no-cache',signal:AbortSignal.timeout(12000)});
+   const d=await res.json();
+   if(run!==widgetTick)return;
+   const r=d.rows[0];
+   if(!r||!d.at)throw Error();
+   const old=Date.now()-d.at>2700000;
+   const clock=fmt(d.at).split(' ').pop().slice(0,-3);
+   stamp.textContent=(old?'前回 ':'')+clock+' 取得';
+   val.textContent=r.title.replace('　',' ');
+   val.className='value'+(old?' warn':i===7?(/平常|正常/.test(r.title)?' good':' warn'):'');
+   detail.textContent=i===6?r.source.replace('最高 ','').replace('　最低 ',' / ').replace('　降水確率 最大 ','  ☂ '):(r.source||'運行情報を見る');
+   box.title=r.title+' '+r.source+' ｜ '+fmt(d.at)+' JST';
+  }catch{
+   if(run!==widgetTick)return;
+   val.className='value';val.textContent='取得できません';stamp.textContent='';detail.textContent='詳細を確認 ↗';
+  }
+ }))
+}
+refreshMeters();setInterval(()=>refreshMeters(),180000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMeters()});
+
 let filter=0;
 const names=${JSON.stringify(motorSources.map(s=>s.name))};
 const filters=[...document.querySelectorAll('.filters button')];
 filters.forEach((b,n)=>b.onclick=()=>{filter=n;load()});
 async function load(force=false){
+if(force)refreshMeters(true);
 $('#motors').hidden=active!==4;
 filters.forEach((b,n)=>b.setAttribute('aria-pressed',filter===n));
 clearTimeout(timer);let id=++seq,i=active,key=keys[i],list=$('#list'),btn=$('#reload');
@@ -101,9 +199,13 @@ if(!data.at){list.innerHTML='<div class=empty>配信元からデータを取得�
 else {
 const visible=data.rows.filter(r=>i!==4||!filter||(filter===1?!names.includes(r.source):r.source===names[filter-2]));
 if(!visible.length)list.innerHTML='<div class=empty>見出しを取得できませんでした。上のリンクから配信元をご覧ください。</div>';
-visible.forEach((r,n)=>{let a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener';a.className='row';a.innerHTML='<b>'+String(n+1).padStart(2,'0')+'</b><div><span></span><div class=source></div></div><i>↗</i>';a.querySelector('span').textContent=r.title;a.querySelector('.source').textContent=[r.source,r.time&&fmt(r.time).slice(0,-3)].filter(Boolean).join('　');list.append(a)});}
+visible.forEach((r,n)=>{let a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener';a.className='row';a.innerHTML='<b>'+String(n+1).padStart(2,'0')+'</b><div><span></span><div class=source></div></div><i>↗</i>';if(i<6&&r.image){
+ const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.loading=n<4?'eager':'lazy';img.decoding='async';
+ img.onerror=()=>img.remove();img.src=r.image;a.prepend(img)
+}
+a.querySelector('span').textContent=r.title;a.querySelector('.source').textContent=[r.source,r.time&&fmt(r.time).slice(0,-3)].filter(Boolean).join('　');list.append(a)});}
 timer=setTimeout(()=>load(),180000)}
-function route(){active=Math.max(0,keys.indexOf(location.hash.slice(1)));load();$('nav .on').scrollIntoView({block:'nearest',inline:'nearest'})}
+function route(){window.scrollTo(0,0);active=Math.max(0,keys.indexOf(location.hash.slice(1)));load();$('nav .on').scrollIntoView({block:'nearest',inline:'nearest'})}
 window.onhashchange=route;$('#reload').onclick=()=>load(true);window.onkeydown=e=>{if(e.key==='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='r')){e.preventDefault();load(true)}};route()
 </script></html>`;
 
@@ -115,6 +217,7 @@ for(const [i,key] of keys.entries()){
  try{
  const v=i===4?await sports():i<6?await news(i,false,true).catch(()=>news(i,true,true)):await region(i,true)
  data={...v,at:Date.now()}
+ if(i<6)await images(data.rows,key)
  }catch(e){console.warn(key,e.message||'No rows');data={rows:[]}}
  console.log(key,data.rows.length)
  await fs.writeFile('public/'+key+'.json',JSON.stringify(data))
