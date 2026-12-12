@@ -66,6 +66,15 @@ jobs:
                 await page.waitForSelector('#reload:enabled');
                 await page.locator('.row').first().waitFor();
                 console.log('Visible rows',await btn.innerText(),await page.locator('.row').count());
+                if(i===4){
+                  for(const source of ['autosport web','Motorsport.com 日本版']){
+                    await page.getByRole('button',{name:source,exact:true}).click();
+                    await page.waitForFunction(s=>!document.querySelector('#reload').disabled && document.querySelector('.row .source')?.textContent.startsWith(s),source);
+                    const values=await page.locator('.row .source').allTextContents();
+                    assert.ok(values.length && values.every(t=>t.startsWith(source)));
+                    console.log('Filter OK',source,values.length);
+                  }
+                }
                 if(i>=6) console.log('Region', (await page.locator('#list').innerText()).slice(0,160));
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
               }
