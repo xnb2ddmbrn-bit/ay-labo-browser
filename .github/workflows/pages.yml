@@ -60,7 +60,9 @@ jobs:
               for (let i=0;i<8;i++){
                 if(i===6)await page.setViewportSize({width:390,height:844});
                 const btn=page.locator('nav button').nth(i);
+                const key=['top-picks','domestic','world','business','sports','it','weather','train'][i];
                 await btn.click();
+                await page.waitForFunction(k=>document.querySelector('#list').dataset.key===k && !document.querySelector('#reload').disabled && !!document.querySelector('#list .row'),key);
                 await page.waitForSelector('#reload:enabled');
                 await page.locator('.row').first().waitFor();
                 console.log('Visible rows',await btn.innerText(),await page.locator('.row').count());
@@ -70,6 +72,7 @@ jobs:
               const result=page.waitForResponse(r=>r.url().includes('train.json?v='));
               await page.click('#reload');
               assert.ok((await result).ok());
+              await page.waitForSelector('#reload:enabled');
               await page.locator('.row').first().waitFor();
               console.log('Reload OK');
             }finally{await browser.close()}
