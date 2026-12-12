@@ -32,5 +32,46 @@ jobs:
           path: public
       - id: deploy
         uses: actions/deploy-pages@v4
-
-
+  verify:
+    if: github.event_name != 'schedule'
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 4
+    steps:
+      - name: Check public site in desktop and mobile Chrome
+        run: |
+          npm install --no-save --ignore-scripts playwright-core@1.56.1
+          node <<'JS'
+          const {chromium}=require('playwright-core');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({channel:'chrome'});
+            try{
+              const page=await browser.newPage();
+              page.setDefaultTimeout(16000);
+              page.on('pageerror',e=>console.log('page error',e.message));
+              const response=await page.goto('https://xnb2ddmbrn-bit.github.io/ay-labo-browser/?verify='+Date.now());
+              console.log('Live page HTTP',response.status());
+              assert.equal(response.status(),200);
+              await page.locator('.row').first().waitFor();
+              await page.click('#theme');
+              assert.ok(await page.locator('body.light').count());
+              for (let i=0;i<8;i++){
+                if(i===6)await page.setViewportSize({width:390,height:844});
+                const btn=page.locator('nav button').nth(i);
+                await btn.click();
+                await page.waitForSelector('#reload:enabled');
+                await page.locator('.row').first().waitFor();
+                console.log('Visible rows',await btn.innerText(),await page.locator('.row').count());
+                if(i>=6) console.log('Region', (await page.locator('#list').innerText()).slice(0,160));
+                assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+              }
+              const result=page.waitForResponse(r=>r.url().includes('train.json?v='));
+              await page.click('#reload');
+              assert.ok((await result).ok());
+              await page.locator('.row').first().waitFor();
+              console.log('Reload OK');
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
