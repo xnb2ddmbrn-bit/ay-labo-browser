@@ -28,10 +28,20 @@ function rssImage(item,base){
  return photo(xml.match(/<image>\s*(?:<url>)?([^<]+)</i)?.[1],base)
 }
 const previews=new Map()
-async function preview(url){
+function intro(raw,title){
+ const s=clean(clean(raw)).replace(/(?:Read more|続きを読む|…さらに読む).*$/i,'').trim()
+ if(s.length<16||title.includes(s)||s===title||/^https?:/.test(s))return
+ const chars=Array.from(s)
+ return chars.length>110?chars.slice(0,110).join('')+'…':s
+}
+async function preview(url,row){
  if(!/^https:\/\/(?:news\.yahoo\.co\.jp|www\.as-web\.jp|jp\.motorsport\.com)\//.test(url))return
  try{
   const html=(await get(url,false)).split(/<\/head>/i)[0]
+  if(row&&!row.intro){
+   const meta=(html.match(/<meta\b[^>]*>/gi)||[]).find(t=>/(?:property|name)=["']og:description["']/i.test(t))
+   row.intro=intro(meta?.match(/\bcontent=(["'])(.*?)\1/i)?.[2],row.title)
+  }
   for(const tag of html.match(/<meta\b[^>]*>/gi)||[]){
    if(!/(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image(?::src)?)["']/i.test(tag))continue
    const src=photo(tag.match(/\bcontent=["']([^"']+)/i)?.[1],url)
@@ -40,13 +50,14 @@ async function preview(url){
  }catch{}
 }
 async function images(rows,key){
- const queue=rows.filter(r=>!r.image)
- const count=rows.length-queue.length
+ const needsIntro=r=>key==='sports'&&motorSources.some(m=>r.url.startsWith('https://'+m.host+'/'))&&!r.intro
+ const queue=rows.filter(r=>!r.image||needsIntro(r))
+ const count=rows.filter(r=>r.image).length
  async function next(){
   while(queue.length){
    const r=queue.shift()
-   if(!previews.has(r.url))previews.set(r.url,preview(r.url))
-   r.image=await previews.get(r.url)
+   if(!previews.has(r.url))previews.set(r.url,preview(r.url,needsIntro(r)?r:null))
+   const src=await previews.get(r.url);r.image ||= src
   }
  }
  await Promise.all([next(),next(),next()])
@@ -122,7 +133,7 @@ async function motorFeed({name,host,feed}){
     if(!url.startsWith('https://'+(address===feed?host:'news.google.com')+'/')||!title)continue;
     if(source&&title.endsWith(' - '+source))title=title.slice(0,-source.length-3);
     title=title.replace(/&#(\d{1,6});/g,(_,n)=>String.fromCodePoint(+n)).replace(/&#x([0-9a-f]{1,5});/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));
-    if(!items.some(x=>x.url===url))items.push({title,url,time,source:name,image:rssImage(m[1],url)});
+    if(!items.some(x=>x.url===url))items.push({title,url,time,intro:address===feed?intro(tag('description'),title):undefined,source:name,image:rssImage(m[1],url)});
    }
    if(items.length){console.log(name,address===feed?'RSS':'Google News',items.length);return items.sort((a,b)=>b.time-a.time).slice(0,8)}
   }catch(e){console.warn(name,e.message)}
@@ -187,7 +198,8 @@ dialog::backdrop{background:#060b17aa}dialog h2{margin:0}dialog a{display:inline
 @media(max-width:1000px){#date{display:none}}
 @media(max-width:760px){#skyNote{display:none}.tools{gap:5px}.tools button{padding:7px 9px;font-size:12px}#shieldOpen svg{display:none}#topReload{width:34px;height:34px;margin-left:3px}.meters{grid-template-columns:minmax(0,1.16fr) minmax(0,1fr) auto}.meter .summary{font-size:10px}.meter+.meter{padding-left:6px}}
 @media(max-width:370px){.brand{font-size:16px}.tools button{font-size:11px;padding:7px 5px}.meter .value{font-size:12px}}
-</style><div aria-hidden="true" id="sky"></div><header><div class=brand><i>AY</i> LABO <small>BROWSER</small></div><div class=tools><span id=skyNote></span><span id=date></span><button id=shieldOpen><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6"/></svg>広告ブロック</button><button id=theme></button></div></header><div id=strip><div class=meters><a class=meter href="#weather" id="meter6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8"/></svg><div class=info><small>逗子市　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・天気・運行情報を再読み込み" aria-label="記事・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.9.1</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告ブロック</h2><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。これらのサイトを直接開いた場合にも働きます。</p><a href="./AY-LABO-Shield.zip?v=1.0.1" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
+.row .intro{font-size:14px;line-height:1.8;font-weight:400;margin:6px 0;opacity:.88}.row .external{display:inline-block;margin-left:8px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+</style><div aria-hidden="true" id="sky"></div><header><div class=brand><i>AY</i> LABO <small>BROWSER</small></div><div class=tools><span id=skyNote></span><span id=date></span><button id=shieldOpen><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6"/></svg>広告対策</button><button id=theme></button></div></header><div id=strip><div class=meters><a class=meter href="#weather" id="meter6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8"/></svg><div class=info><small>逗子市　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・天気・運行情報を再読み込み" aria-label="記事・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.9.2</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。これらのサイトを直接開いた場合にも働きます。</p><a href="./AY-LABO-Shield.zip?v=1.0.1" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
 const $=s=>document.querySelector(s),keys=${JSON.stringify(keys)},labels=${JSON.stringify(labels)},links=${JSON.stringify(keys.map((_,i)=>site(i)))};
 const paths=['M3 4h18v16H3zM6 8h5v5H6zM14 8h4m-4 4h4M6 16h12','M3 10l9-7 9 7v10H3zM10 20v-7h4v7','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18','M3 4v16h18M6 15l5-6 4 3 6-8M16 4h5v5','M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6M12 14v6m-5 1h10','M3 4h18v13H3zM12 17v4m-5 0h10','M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8','M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1'];
 let active=0,seq=0,timer,light=localStorage.mode==='light',saved={};
@@ -269,7 +281,12 @@ visible.forEach((r,n)=>{let a=document.createElement('a');a.href=r.url;a.target=
  const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.loading=n<4?'eager':'lazy';img.decoding='async';
  img.onerror=()=>img.remove();img.src=r.image;a.prepend(img)
 }
-a.querySelector('span').textContent=r.title;a.querySelector('.source').textContent=[r.source,r.time&&fmt(r.time).slice(0,-3)].filter(Boolean).join('　');list.append(a)});}
+a.querySelector('span').textContent=r.title;a.querySelector('.source').textContent=[r.source,r.time&&fmt(r.time).slice(0,-3)].filter(Boolean).join('　');if(i===4&&r.intro){
+ const p=document.createElement('p');p.className='intro';p.textContent=r.intro;
+ const by=a.querySelector('.source');by.before(p);
+ const label=document.createElement('small');label.className='external';label.textContent='配信元で全文を読む ↗';by.append(label);a.querySelector('i').remove()
+}
+list.append(a)});}
 timer=setTimeout(()=>load(),180000)}
 function route(){window.scrollTo(0,0);active=Math.max(0,keys.indexOf(location.hash.slice(1)));load();$('nav .on').scrollIntoView({block:'nearest',inline:'nearest'})}
 window.onhashchange=route;$('#topReload').onclick=$('#reload').onclick=()=>load(true);window.onkeydown=e=>{if(e.key==='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='r')){e.preventDefault();load(true)}};route()
@@ -317,6 +334,7 @@ for(const [i,key] of keys.entries()){
  const v=i===4?await sports():i<6?await news(i,false,true).catch(()=>news(i,true,true)):await region(i,true)
  data={...v,at:Date.now()}
  if(i<6)await images(data.rows,key)
+ if(i===4)for(const m of motorSources)console.log('Intro',m.name,data.rows.filter(r=>r.source===m.name&&r.intro).length)
  }catch(e){console.warn(key,e.message||'No rows');data={rows:[]}}
  console.log(key,data.rows.length)
  await fs.writeFile('public/'+key+'.json',JSON.stringify(data))
