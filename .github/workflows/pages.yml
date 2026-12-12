@@ -97,6 +97,16 @@ jobs:
                 if(i>=6) console.log('Region', (await page.locator('#list').innerText()).slice(0,160));
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
               }
+              await page.waitForSelector('#topReload:enabled');
+              await page.click('#shieldOpen');
+              await page.waitForSelector('#shield[open]');
+              await page.keyboard.press('Escape');
+              const weatherResponse=page.waitForResponse(r=>r.url().includes('weather.json?v='));
+              await page.click('#topReload');
+              assert.ok((await weatherResponse).ok());
+              await page.waitForSelector('#topReload:enabled');
+              console.log('Sky result',await page.locator('#sky').getAttribute('data-kind'),await page.locator('#skyNote').textContent());
+              console.log('Top reload OK');
               const result=page.waitForResponse(r=>r.url().includes('train.json?v='));
               await page.click('#reload');
               assert.ok((await result).ok());
@@ -104,5 +114,32 @@ jobs:
               await page.locator('.row').first().waitFor();
               console.log('Reload OK');
             }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+
+      - name: Test downloaded extension in disposable Chromium profile
+        run: |
+          curl -fsSL --retry 3 https://xnb2ddmbrn-bit.github.io/ay-labo-browser/AY-LABO-Shield.zip -o shield.zip
+          unzip -q shield.zip -d shield
+          npx --no-install playwright-core install chromium --no-shell
+          node <<'JS'
+          const {chromium}=require('playwright-core'),fs=require('node:fs'),assert=require('node:assert/strict');
+          const dir=require('node:path').resolve('shield');
+          (async()=>{
+            const c=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,args:['--disable-extensions-except='+dir,'--load-extension='+dir]});
+            try{
+              const p=await c.newPage();
+              await p.goto('chrome://extensions/');
+              const id=await p.waitForSelector('extensions-item',{timeout:10000}).then(el=>el.getAttribute('id'));
+              await p.goto('chrome-extension://'+id+'/popup.html');
+              await p.waitForSelector('button:enabled',{timeout:5000});
+              const matches=domain=>p.evaluate(async host=>(await chrome.declarativeNetRequest.testMatchOutcome({url:'https://pubads.g.doubleclick.net/test',type:'script',initiator:'https://'+host})).matchedRules.length,domain);
+              for(const host of ['news.yahoo.co.jp','www.as-web.jp','jp.motorsport.com'])assert.ok(await matches(host));
+              assert.equal(await matches('example.org'),0);
+              await p.click('button');
+              await p.waitForSelector('button:enabled');
+              assert.equal(await matches('news.yahoo.co.jp'),0);
+              console.log('Shield rules and pause OK');
+            }finally{await c.close()}
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
