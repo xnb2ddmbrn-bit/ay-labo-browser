@@ -1,7 +1,7 @@
-const keys=['top-picks','domestic','world','business','sports','it','weather','train'];
-const labels=['主要ニュース','国内','海外','経済','スポーツ','IT','逗子市の天気','横須賀線'];
+const keys=['top-picks','domestic','world','business','sports','it','weather','train','nisa'];
+const labels=['主要ニュース','国内','海外','経済','スポーツ','IT','逗子市の天気','横須賀線','NISA'];
 const weather='https://tenki.jp/forecast/3/17/4610/14208/', train='https://transit.yahoo.co.jp/diainfo/29/0';
-const site=i=>i===6?weather:i===7?train:'https://news.yahoo.co.jp/'+(i?'categories/'+keys[i]:'');
+const site=i=>i===8?'https://finance.yahoo.co.jp/funds/':i===6?weather:i===7?train:'https://news.yahoo.co.jp/'+(i?'categories/'+keys[i]:'');
 function clean(s=''){return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|amp|lt|gt|quot|#39);/g,m=>({'&nbsp;':' ','&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m])).replace(/\s+/g,' ').trim()}
 async function get(url,fresh){
  const res=await fetch(url,{signal:AbortSignal.timeout(6000),headers:fresh?{'Cache-Control':'no-cache'}:{}});
@@ -116,7 +116,7 @@ async function region(i,fresh){
  if(m){let rain=m[4].match(/\d+(?=%)/g);rows.push({title:day.replace(/今日|明日/,'')+'　'+m[1],source:'最高 '+m[2]+'℃　最低 '+m[3]+'℃'+(rain?'　降水確率 最大 '+Math.max(...rain)+'%':''),url:weather})}
  }
  }
- if(!rows.length)throw Error();return {rows,hourly:i===6?hourForecast(html):undefined,source:i===6?'tenki.jp':'Yahoo!路線情報'}
+ if(!rows.length)throw Error();return {rows,hourly:i===6?hourForecast(html):undefined,source:i===8?'Yahoo!ファイナンス':i===6?'tenki.jp':'Yahoo!路線情報'}
 }
 
 const motorSources=[
@@ -146,6 +146,41 @@ async function sports(){
  const rows=[...main,...motors.flat()].sort((a,b)=>(b.time||0)-(a.time||0))
  if(!rows.length)throw Error('No sports')
  return {rows,source:'スポーツ総合・モータースポーツ'}
+}
+const funds=[["93311164","キャピタル 世界株式ファンド（DC年金つみたて専用）"],["47316169","グローバル・ハイクオリティ成長株式ファンド（為替ヘッジなし）"],["47318233","たわらノーロード S&P500"],["4731815C","たわらノーロード 日経225"]]
+const historyURL=code=>'https://finance.yahoo.co.jp/quote/'+code+'/history'
+async function fundData(){
+ const old=await get('https://xnb2ddmbrn-bit.github.io/ay-labo-browser/nisa.json',true).then(JSON.parse).catch(()=>null)
+ const rows=await Promise.all(funds.map(async ([code,title])=>{
+  const url=historyURL(code),map=new Map(),prev=old?.rows?.find(r=>r.code===code)?.points||[]
+  const add=(date,v)=>{if(/^\d{4}-\d\d-\d\d$/.test(date)&&Number.isSafeInteger(v)&&v>0&&Date.parse(date)<=Date.now()+32400000)map.set(date,v)}
+  for(const [date,v] of prev)add(date,v)
+  let fresh=false
+  for(const query of ['','?page=2']){
+   try{
+    const html=await get(url+query,true)
+    let count=0
+    for(const m of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){
+     const cells=[...m[1].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map(c=>clean(c[1]).replace(/[,\s円]/g,''))
+     const d=cells[0]?.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/)
+     if(!d||!Number(cells[1]))continue
+     add(d[1]+'-'+d[2].padStart(2,'0')+'-'+d[3].padStart(2,'0'),Number(cells[1]));count++
+    }
+    console.log('NAV',code,query,count)
+    if(!query)fresh=count>=2
+    if(map.size>=26)break
+   }catch(e){console.warn(code,e.message)}
+  }
+  const points=[...map].sort(([a],[b])=>a.localeCompare(b)).slice(-45)
+  if(points.length){
+   const end=new Date(points.at(-1)[0]),start=new Date(end)
+   start.setUTCDate(1);start.setUTCMonth(start.getUTCMonth()-1)
+   start.setUTCDate(Math.min(end.getUTCDate(),new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth(),0)).getUTCDate()))
+   return {title,code,url,points:points.filter(([d])=>Date.parse(d)>=+start),fresh,start:start.toISOString().slice(0,10)}
+  }
+  return {title,code,url,points:[],fresh}
+ }))
+ return {rows,source:'Yahoo!ファイナンス'}
 }
 const page=`<!doctype html><html lang="ja"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AY LABO Browser</title><style>
 *{box-sizing:border-box}body{--bg:#101116;--box:#191c24;--line:#30333e;--text:#f5f6fc;--sub:#adb2c3;--hover:#242733;--red:#df123b;margin:0;background:var(--bg);color:var(--text);font:15px system-ui,"Meiryo UI",sans-serif}body.light{--bg:#f1f3f7;--box:white;--line:#e1e4eb;--text:#151826;--sub:#596277;--hover:#f5f7fa}
@@ -199,13 +234,27 @@ dialog::backdrop{background:#060b17aa}dialog h2{margin:0}dialog a{display:inline
 @media(max-width:760px){#skyNote{display:none}.tools{gap:5px}.tools button{padding:7px 9px;font-size:12px}#shieldOpen svg{display:none}#topReload{width:34px;height:34px;margin-left:3px}.meters{grid-template-columns:minmax(0,1.16fr) minmax(0,1fr) auto}.meter .summary{font-size:10px}.meter+.meter{padding-left:6px}}
 @media(max-width:370px){.brand{font-size:16px}.tools button{font-size:11px;padding:7px 5px}.meter .value{font-size:12px}}
 .row .intro{font-size:14px;line-height:1.8;font-weight:400;margin:6px 0;opacity:.88}.row .external{display:inline-block;margin-left:8px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-</style><div aria-hidden="true" id="sky"></div><header><div class=brand><i>AY</i> LABO <small>BROWSER</small></div><div class=tools><span id=skyNote></span><span id=date></span><button id=shieldOpen><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6"/></svg>広告対策</button><button id=theme></button></div></header><div id=strip><div class=meters><a class=meter href="#weather" id="meter6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8"/></svg><div class=info><small>逗子市　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・天気・運行情報を再読み込み" aria-label="記事・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.9.2</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。autosport web（www.as-web.jp）のみ、全画面広告を閉じ、下部の固定バナーを非表示にするためにサイトの読み取り・変更権限を使います。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.4" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
+.fundGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#list[data-key=nisa]{border:none;background:none;overflow:visible}
+.fund{border:1px solid var(--line);border-radius:16px;background:var(--box);padding:clamp(14px,2vw,24px);font-variant-numeric:tabular-nums}
+.fund h2{font-size:16px;line-height:1.55;min-height:3.1em;margin:10px 0}
+.fundTop,.quotes{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.fundTop,.fund small,.fundNote{font-size:12px;color:var(--sub);line-height:1.8}
+.fundTop a:hover{text-decoration:underline}.fund output{color:var(--text);font-weight:650}
+.quotes{font-size:13px;margin-bottom:18px}.quotes strong{font-size:26px;letter-spacing:-.6px}
+.plus{color:#ff7188}.minus{color:#72b2ff}.light .plus{color:#bd193c}.light .minus{color:#1658bd}
+.trend{display:block;width:100%;height:auto;color:#54cbb7;touch-action:pan-y;cursor:crosshair}.light .trend{color:#007d70}
+@media(max-width:930px){.fundGrid{grid-template-columns:1fr}.fund h2{min-height:0}}
+nav button:last-child{order:-1}
+@media(min-width:761px){nav{display:flex;flex-direction:column}nav h3:last-of-type{order:-2}nav h3:last-of-type,nav h3:first-child{padding-top:0;border:none}}
+</style><div aria-hidden="true" id="sky"></div><header><a href="#top-picks" class=brand title="ホーム"><i>AY</i> LABO <small>BROWSER</small></a><div class=tools><span id=skyNote></span><span id=date></span><button id=shieldOpen><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6"/></svg>広告対策</button><button id=theme></button></div></header><div id=strip><div class=meters><a class=meter href="#weather" id="meter6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8"/></svg><div class=info><small>逗子市　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・NISA・天気・運行情報を再読み込み" aria-label="記事・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.10.0</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。autosport web（www.as-web.jp）のみ、全画面広告を閉じ、下部の固定バナーを非表示にするためにサイトの読み取り・変更権限を使います。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.4" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
 const $=s=>document.querySelector(s),keys=${JSON.stringify(keys)},labels=${JSON.stringify(labels)},links=${JSON.stringify(keys.map((_,i)=>site(i)))};
 const paths=['M3 4h18v16H3zM6 8h5v5H6zM14 8h4m-4 4h4M6 16h12','M3 10l9-7 9 7v10H3zM10 20v-7h4v7','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18','M3 4v16h18M6 15l5-6 4 3 6-8M16 4h5v5','M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6M12 14v6m-5 1h10','M3 4h18v13H3zM12 17v4m-5 0h10','M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8','M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1'];
 let active=0,seq=0,timer,light=localStorage.mode==='light',saved={};
 function paint(){document.body.classList.toggle('light',light);$('#theme').textContent=light?'☾ ダーク':'☀ ライト'}
 paint();$('#theme').onclick=()=>{light=!light;paint();localStorage.mode=light?'light':'dark'};
-labels.forEach((name,i)=>{if(i===0||i===6)$('nav').insertAdjacentHTML('beforeend','<h3>'+(i?'地域情報':'ニュース')+'</h3>');let b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>'+name;b.onclick=()=>{if(active===i)load(true);else location.hash=keys[i]};$('nav').append(b)});
+paths.push('M3 3v18h18M6 15l5-5 4 3 6-8M16 5h5v5');
+labels.forEach((name,i)=>{if(i===0||i===6||i===8)$('nav').insertAdjacentHTML('beforeend','<h3>'+(i===8?'投資':i?'地域情報':'ニュース')+'</h3>');let b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>'+name;b.onclick=()=>{if(active===i)load(true);else location.hash=keys[i]};$('nav').append(b)});
 const fmt=t=>new Date(t).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 
 $('#shieldOpen').onclick=()=>$('#shield').showModal();
@@ -258,6 +307,40 @@ let filter=0;
 const names=${JSON.stringify(motorSources.map(s=>s.name))};
 const filters=[...document.querySelectorAll('.filters button')];
 filters.forEach((b,n)=>b.onclick=()=>{filter=n;load()});
+function drawFunds(rows,list){
+ const yen=n=>n.toLocaleString('ja-JP')+'円',short=d=>d.slice(5).replace('-','/')
+ const grid=document.createElement('div')
+ grid.className='fundGrid'
+ list.append(grid)
+ for(const f of rows){
+  const box=document.createElement('article')
+  box.className='fund'
+  box.innerHTML='<div class=fundTop><small></small><a target="_blank" rel="noopener">時系列 ↗</a></div><h2></h2><div class=quotes></div>'
+  grid.append(box)
+  box.querySelector('h2').textContent=f.title
+  box.querySelector('a').href='https://finance.yahoo.co.jp/quote/'+f.code+'/history'
+  const p=f.points,q=box.querySelector('.quotes')
+  box.querySelector('small').textContent=f.code+'　'+(p.length?p.at(-1)[0].replaceAll('-','/')+' 基準':'')
+  if(p.length<2){q.textContent='基準価額を取得できませんでした';continue}
+  const v=p.at(-1)[1],last=p.at(-2)[1],delta=v-last,sign=delta>0?'+':''
+  q.innerHTML='<strong>'+yen(v)+'</strong><span>前日比 <b class="'+(delta>0?'plus':delta<0?'minus':'')+'">'+sign+yen(delta)+'（'+sign+(100*delta/last).toFixed(2)+'%）</b></span>'
+  const vals=p.map(a=>a[1]),low=Math.min(...vals),high=Math.max(...vals),span=high-low
+  const start=Date.parse(f.start),range=Date.parse(p.at(-1)[0])-start
+  const xy=p.map(([d,n])=>[6+316*(Date.parse(d)-start)/range,span?94-80*(n-low)/span:54])
+  const path='M'+xy.map(a=>a.join(',')).join(' L')
+  const plot=document.createElement('div')
+  plot.innerHTML='<div class=fundTop><span>直近1か月</span><output></output></div><svg class=trend viewBox="0 0 334 112" tabindex="0" role="img" aria-label="基準価額の推移。左右キーで日別表示"><path stroke="var(--line)" d="M6 14H322M6 54H322M6 94H322"/><path d="'+path+' V104 H'+xy[0][0]+' Z" fill="currentColor" opacity=".09" stroke="none"/><path d="'+path+'" stroke-width="2.5"/><circle r="4" fill="currentColor"/></svg><div class=fundTop><span>'+short(f.start)+'</span><span>'+short(p.at(-1)[0])+'</span></div>'
+  box.append(plot)
+  const svg=plot.querySelector('svg'),dot=plot.querySelector('circle')
+  let idx
+  function show(j){idx=Math.max(0,Math.min(p.length-1,j));dot.setAttribute('cx',xy[idx][0]);dot.setAttribute('cy',xy[idx][1]);plot.querySelector('output').textContent=short(p[idx][0])+'　'+yen(p[idx][1])}
+  show(p.length-1)
+  svg.onpointermove=svg.onpointerdown=e=>{const x=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse()).x;show(xy.reduce((a,b,j)=>Math.abs(b[0]-x)<Math.abs(xy[a][0]-x)?j:a,0))}
+  svg.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();show(idx+(e.key==='ArrowLeft'?-1:1))}}
+  if(!f.fresh||Date.now()-Date.parse(p.at(-1)[0])>4*86400000||Date.parse(p[0][0])-start>4*86400000)box.insertAdjacentHTML('beforeend','<small>前回取得分または一部の期間のみ表示。基準日をご確認ください。</small>')
+ }
+ list.insertAdjacentHTML('beforeend','<p class=fundNote>つみたて ・ 分配金再投資コース<br>グラフは公表基準価額の推移です。前日比は前営業日との比較で、分配金再投資後の個人の損益は含みません。グラフをなぞると日別の値を確認できます。</p>')
+}
 async function load(force=false){
 const meters=force?refreshMeters(true):null;
 $('#topReload').disabled=true;
@@ -273,7 +356,7 @@ if(meters)await meters;
 if(id!==seq)return;btn.disabled=false;$('#topReload').disabled=false;
 if(data?.at&&Date.now()-data.at>2700000)data.stale=true; if(!data?.rows?.length)data={...saved[key],stale:true};else saved[key]=data;
 list.replaceChildren();$('.meta').textContent=data.at?(data.stale?'前回取得　':'')+data.source+'　/　'+fmt(data.at)+' JST':'取得できませんでした';
-if(!data.at){list.innerHTML='<div class=empty>配信元からデータを取得できませんでした。<a target="_blank" rel="noopener">配信元で確認する ↗</a></div>';list.querySelector('a').href=links[i]}
+if(i===8){drawFunds(data.rows||[["93311164","キャピタル 世界株式ファンド（DC年金つみたて専用）"],["47316169","グローバル・ハイクオリティ成長株式ファンド（為替ヘッジなし）"],["47318233","たわらノーロード S&P500"],["4731815C","たわらノーロード 日経225"]].map(([code,title])=>({code,title,points:[]})),list)}else if(!data.at){list.innerHTML='<div class=empty>配信元からデータを取得できませんでした。<a target="_blank" rel="noopener">配信元で確認する ↗</a></div>';list.querySelector('a').href=links[i]}
 else {
 const visible=data.rows.filter(r=>i!==4||!filter||(filter===1?!names.includes(r.source):r.source===names[filter-2]));
 if(!visible.length)list.innerHTML='<div class=empty>見出しを取得できませんでした。上のリンクから配信元をご覧ください。</div>';
@@ -333,7 +416,7 @@ await fs.writeFile('public/index.html',page)
 for(const [i,key] of keys.entries()){
  let data
  try{
- const v=i===4?await sports():i<6?await news(i,false,true).catch(()=>news(i,true,true)):await region(i,true)
+ const v=i===8?await fundData():i===4?await sports():i<6?await news(i,false,true).catch(()=>news(i,true,true)):await region(i,true)
  data={...v,at:Date.now()}
  if(i<6)await images(data.rows,key)
  if(i===4)for(const m of motorSources)console.log('Intro',m.name,data.rows.filter(r=>r.source===m.name&&r.intro).length)
