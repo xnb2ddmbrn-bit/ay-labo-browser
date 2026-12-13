@@ -303,19 +303,31 @@ async function columnData(){
  return {rows,source:new Set(rows.map(r=>r.source)).size+'媒体'}
 }
 
-const timetableSources=['https://timetables.jreast.co.jp/2612/timetable/tt1287/1287020.html','https://timetables.jreast.co.jp/2612/timetable/tt1287/1287021.html','https://transfer-cloud.navitime.biz/keikyubus/courses/timetables?busstop=00020658&course-sequence=0008100171-11']
-async function inspectSchedules(){
- await Promise.all(timetableSources.slice(0,2).map(async(url,i)=>{
- try{
- const doc=await get(url,true)
- console.log('Schedule',i,clean(doc.match(/<title[^>]*>(.*?)<\/title>/s)?.[1]),doc.length)
- const trs=doc.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)||[]
- console.log('Schedule',i,trs.length,trs.map(t=>clean(t).slice(0,45)).slice(0,11).join('|'))
- const first=trs.find(t=>/^(0?6時?|0?7時?)\s/.test(clean(t)))
- console.log('Schedule',i,(first||'').replace(/\s+/g,' ').slice(0,450))
- }catch(e){console.warn('Schedule',i,e.message)}
- }))
+const tripTables=[[288,304,324,340,354,368,375,383,403,416,428,441,454,468,487,500,513,525,537,558,578,597,622,646,665,683,702,721,741,761,781,801,821,841,861,881,901,921,939,959,978,998,1006,1019,1038,1058,1064,1079,1097,1122,1135,1157,1171,1184,1192,1200,1213,1226,1239,1251,1264,1284,1303,1317,1331,1348,1376,1408],[288,304,324,340,354,368,375,382,403,415,429,440,453,470,484,499,515,527,540,561,582,599,621,644,664,681,702,721,741,761,781,801,821,841,861,881,901,920,940,960,979,998,1005,1018,1038,1058,1064,1079,1097,1117,1141,1157,1171,1184,1191,1200,1212,1225,1238,1251,1264,1284,1302,1317,1325,1351,1376,1408],[405,440,470,500,554,570,600,630,660,690,720,750,780,810,840,870,900,930,955,990,1020,1045,1075,1110,1140,1170,1215,1255,1290,1330],[435,465,495,555,595,635,675,715,755,772,795,835,875,915,955,995,1035,1072,1075,1115,1155,1190,1220]]
+const holidayDates=[20260101,20260112,20260211,20260223,20260320,20260429,20260503,20260504,20260505,20260506,20260720,20260811,20260921,20260922,20260923,20261012,20261103,20261123,20270101,20270111,20270211,20270223,20270321,20270322,20270429,20270503,20270504,20270505,20270719,20270811,20270920,20270923,20271011,20271103,20271123]
+const japanDate=new Date(Date.now()+32400000).toISOString().slice(0,10)
+const jrMonth=japanDate.slice(2,7).replace('-','')
+let jrStamp='2026/12/13 保存分'
+
+async function railTable(day){
+ const doc=await get('https://timetables.jreast.co.jp/'+jrMonth+'/timetable/tt1287/128702'+day+'.html',true)
+ if(!doc.includes('東逗子')||!doc.includes('上り'))throw Error('Unexpected station')
+ const result=[]
+ for(const row of doc.matchAll(/<tr id="time_(\d+)">([\s\S]+?)<\/tr>/g)){
+  for(const v of row[2].matchAll(/class="minute">\s*([0-5]\d)\s*</g))result.push(+row[1]*60+Number(v[1]))
+ }
+ if(result.length<50||result.length>110||result[0]>320||result.at(-1)<1350||result.at(-1)>=1440||result.some((m,i)=>i>0&&m<=result[i-1]))throw Error('Unexpected service pattern')
+ console.log('Schedule JR',day,result.length,'matches snapshot',String(result)===String(tripTables[day]))
+ return result
 }
+await Promise.all([
+ Promise.all([railTable(0),railTable(1)]).then(pair=>{tripTables.splice(0,2,...pair);jrStamp=japanDate.replaceAll('-','/')}).catch(e=>console.warn('Schedule JR fallback',e.message)),
+ get('https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv',true).then(csv=>{
+  const dates=new Set(holidayDates)
+  for(const d of csv.matchAll(/^(\d{4})\/(\d{1,2})\/(\d{1,2}),/gm))if(+d[1]>=2026)dates.add(+d[1]*10000+d[2]*100+Number(d[3]))
+  holidayDates.splice(0,holidayDates.length,...dates)
+ }).catch(()=>console.warn('Schedule holidays fallback'))
+])
 const page=`<!doctype html><html lang="ja"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AY LABO Browser</title><style>
 *{box-sizing:border-box}body{--bg:#101116;--box:#191c24;--line:#30333e;--text:#f5f6fc;--sub:#adb2c3;--hover:#242733;--red:#df123b;margin:0;background:var(--bg);color:var(--text);font:15px system-ui,"Meiryo UI",sans-serif}body.light{--bg:#f1f3f7;--box:white;--line:#e1e4eb;--text:#151826;--sub:#596277;--hover:#f5f7fa}
 button,a{color:inherit;text-decoration:none;font:inherit;cursor:pointer}button{border:none;background:none}header,.tools,.title,nav button,.row,.foot,.brand{display:flex;align-items:center;gap:14px}header,.title,.foot{justify-content:space-between}header{background:var(--box);border-bottom:1px solid var(--line);height:74px;padding:0 4%}.brand{font:italic 950 24px Arial;letter-spacing:-1px;gap:7px}.brand i{background:var(--red);color:white;transform:skew(-12deg);padding:3px 10px}.brand small{font:500 12px system-ui;letter-spacing:2px;margin-left:6px;color:var(--sub)}.tools button,.foot a{padding:9px 14px;border:1px solid var(--line);border-radius:9px;font-size:13px}.tools{font-size:13px;color:var(--sub)}.tools button{color:var(--text)}
@@ -556,6 +568,28 @@ nav h3:nth-of-type(2),nav button[data-index="6"],nav button[data-index="7"]{orde
 #list[data-key=columns] .source{gap:4px 9px}
 #list[data-key=columns] .row>div{min-width:0}
 @media(max-width:520px){#topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#topics button{padding:8px 3px;font-size:12px}}
+
+#departures{width:min(92%,1300px);margin:15px auto 0;background:var(--box);border:1px solid var(--line);border-radius:14px;box-shadow:var(--panel);font-variant-numeric:tabular-nums}
+#departures+main{margin-top:16px}
+#departures summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:750;font-size:15px;padding:12px 16px;border-radius:14px}
+#departures summary::-webkit-details-marker{display:none}
+#departures summary:hover{background:var(--hover)}
+#departures summary svg{color:var(--mint)}
+#departures summary span,.direction,.following,.depNote{font-size:13px;color:var(--sub);font-weight:500}
+#departures summary:after{content:'';margin-left:auto;border:solid var(--mint);border-width:0 2px 2px 0;width:8px;height:8px;transform:rotate(45deg);margin-right:4px}
+#departures[open] summary:after{transform:rotate(225deg)}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 14px}
+.board article{padding:12px 16px;background:linear-gradient(125deg,var(--tint),var(--box));border-radius:12px;border-left:4px solid var(--mint)}
+.board article+article{border-color:var(--accent)}
+.station,.nextTime,.depLinks{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
+.station strong{font-size:18px}.station span{font-size:13px;font-weight:650}
+.nextTime{justify-content:space-between;margin:6px 0;font-size:clamp(20px,2.1vw,26px);font-weight:750}
+.nextTime span{color:var(--mint)}.nextTime.soon span{color:var(--accent)}
+.depLinks{font-size:13px;color:var(--mint);font-weight:700;margin-top:7px;gap:16px}
+.depLinks a{padding:5px 0}.depLinks a:hover{text-decoration:underline}
+.depNote{padding:10px 18px;font-size:12px;line-height:1.6}
+@media(max-width:760px){.board{grid-template-columns:1fr;padding:0 8px;gap:8px}.board article{padding:9px 12px}#departures summary{padding:12px 10px;font-size:14px;gap:6px}#departures summary span{font-size:11px}.depNote{padding:8px 12px}.nextTime{font-size:19px}}
+@media(max-width:380px){#departures summary span{display:none}.nextTime{font-size:17px}}
 </style><a id=backHome href="#top-picks" hidden>⌂ AY ホーム</a><div aria-hidden="true" id="sky"></div><header><a href="#top-picks" class=brand title="ホーム"><i>AY</i> LABO <small>BROWSER</small></a><div class=tools><span id=skyNote></span><span id=date></span><button id=shieldOpen><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6"/></svg>広告対策</button><button id=theme></button></div></header><div id=strip><svg id="coast" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
 <defs>
 <linearGradient id="water" x2="0" y2="1"><stop stop-color="var(--water)"/><stop offset="1" stop-color="#062d52"/></linearGradient>
@@ -575,7 +609,21 @@ nav h3:nth-of-type(2),nav button[data-index="6"],nav button[data-index="7"]{orde
 <div class="now"><div class="place">逗子市 <span id="period">天気予報</span></div>
 <div class="reading"><div id="emblem" aria-hidden="true"></div><strong id="degrees"></strong><span class=value>取得中…</span></div>
 <div class="facts"><small class=summary></small><strong id="chance"></strong></div></div>
-<div id="outlook"></div><span class="stamp"></span></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・NISA・天気・運行情報を再読み込み" aria-label="記事・NISA・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div class=filters id=topics role=group aria-label="コラムのジャンル" hidden>${genres.map(g=>'<button>'+g+'</button>').join('')}</div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.15.1</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
+<div id="outlook"></div><span class="stamp"></span></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・NISA・天気・運行情報を再読み込み" aria-label="記事・NISA・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><details id="departures">
+<summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8.5"/><path d="M12 8v5l3 2M10 1h4M19 6l2-2"/></svg>出発カウントダウン <span>東逗子駅・火の見下</span></summary>
+<div class="board">
+<article><div class="station"><strong>東逗子駅</strong><span>JR横須賀線・上り</span></div>
+<div class="direction">逗子・鎌倉・横浜方面</div>
+<div class="nextTime"><b></b><span role="timer"></span></div>
+<div class="following"></div>
+<div class="depLinks"><a href="https://timetables.jreast.co.jp/timetable/list1287.html" target="_blank" rel="noopener">JR時刻表 ↗</a><a href="#train">運行情報 →</a></div></article>
+<article><div class="station"><strong>火の見下</strong><span>京急バス・01のりば</span></div>
+<div class="direction">逗子駅行き　逗19・逗20・逗21</div>
+<div class="nextTime"><b></b><span role="timer"></span></div>
+<div class="following"></div>
+<div class="depLinks"><a href="https://transfer-cloud.navitime.biz/keikyubus/courses/timetables?busstop=00020658&amp;course-sequence=0008100171-11" target="_blank" rel="noopener">バス時刻表 ↗</a><a href="https://transfer-cloud.navitime.biz/keikyubus/approachings?departure-busstop=00020658&amp;pole=000000001944" target="_blank" rel="noopener">バス接近情報 ↗</a></div></article>
+</div><div class="depNote">日本時間・定刻までの目安です。遅延・運休・臨時便は反映しません。<span> JR東日本 ${jrStamp} ／ 京急バス 2026/12/10 時点</span></div>
+</details><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div class=filters id=topics role=group aria-label="コラムのジャンル" hidden>${genres.map(g=>'<button>'+g+'</button>').join('')}</div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.16.0</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
 const $=s=>document.querySelector(s),keys=${JSON.stringify(keys)},labels=${JSON.stringify(labels)},links=${JSON.stringify(keys.map((_,i)=>site(i)))};
 const paths=['M3 4h18v16H3zM6 8h5v5H6zM14 8h4m-4 4h4M6 16h12','M3 10l9-7 9 7v10H3zM10 20v-7h4v7','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18','M3 4v16h18M6 15l5-6 4 3 6-8M16 4h5v5','M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6M12 14v6m-5 1h10','M3 4h18v13H3zM12 17v4m-5 0h10','M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8','M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1'];
 let active=0,seq=0,timer,light=localStorage.mode==='light',saved={};
@@ -803,6 +851,52 @@ timer=setTimeout(()=>load(),180000)}
 $('#backHome').onclick=()=>{if(active===0)route()};
 function route(){if(location.hash==='#reuters')history.replaceState(null,'','#top-picks');$('#backHome').hidden=true;window.scrollTo(0,0);active=Math.max(0,keys.indexOf(location.hash.slice(1)));load();$('nav .on').scrollIntoView({block:'nearest',inline:'nearest'})}
 window.onhashchange=route;$('#topReload').onclick=$('#reload').onclick=()=>load(true);window.onkeydown=e=>{if(e.key==='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='r')){e.preventDefault();load(true)}};route()
+
+;(()=>{
+function nextTrips(ms,mode,tables,holidays){
+ const now=ms+32400000,base=Math.floor(now/86400000)*86400000,results=[]
+ for(let offset=0;offset<2&&results.length<3;offset++){
+  const midnight=base+offset*86400000,d=new Date(midnight)
+  const md=(d.getUTCMonth()+1)*100+d.getUTCDate(),date=d.getUTCFullYear()*10000+md
+  const special=md>=1230||md<=103||(mode===1&&date===20261229)
+  const holiday=special||[0,6].includes(d.getUTCDay())||holidays.includes(date)
+  for(const minutes of tables[mode*2+Number(holiday)]){
+   const left=midnight+minutes*60000-now
+   if(left<=0)continue
+   results.push({left:Math.ceil(left/1000),offset,minutes,holiday})
+   if(results.length===3)break
+  }
+ }
+ return results
+}
+ const box=$('#departures'),panels=[...box.querySelectorAll('article')]
+ const tables=${JSON.stringify(tripTables)},holidays=${JSON.stringify(holidayDates)}
+ const pad=x=>String(x).padStart(2,'0')
+ const clock=t=>(t.offset?'明日 ':'')+pad(Math.floor(t.minutes/60))+':'+pad(t.minutes%60)
+ let tick
+ function render(){
+  clearTimeout(tick)
+  if(!box.open||document.hidden)return
+  const now=Date.now()
+  panels.forEach((panel,mode)=>{
+   const [first,second,third]=nextTrips(now,mode,tables,holidays)
+   const s=first.left,h=Math.floor(s/3600),m=Math.floor(s/60)%60
+   const tile=panel.querySelector('.nextTime')
+   tile.classList.toggle('soon',s<=300)
+   if(panel.dataset.current!==clock(first)+first.holiday){
+    panel.dataset.current=clock(first)+first.holiday
+    tile.querySelector('b').textContent=clock(first)+' 発'
+    panel.querySelector('.following').textContent=(first.holiday?'土休日':'平日')+'ダイヤ　次発 '+clock(second)+' ／ '+clock(third)
+   }
+   tile.querySelector('span').textContent='あと '+(h?h+'時間':'')+pad(m)+'分'+pad(s%60)+'秒'
+  })
+  tick=setTimeout(render,1005-Date.now()%1000)
+ }
+ box.addEventListener('toggle',render)
+ document.addEventListener('visibilitychange',render)
+ window.addEventListener('pageshow',render)
+})()
+
 </script></html>`;
 
 import fs from 'node:fs/promises'
@@ -846,7 +940,6 @@ paint()`
 await buildShield()
 
 await fs.writeFile('public/index.html',page)
-const scheduleCheck=inspectSchedules()
 const columns=columnData().catch(e=>{console.warn('Columns',e.message);return {rows:[]}})
 const feeds=await rankings()
 for(const [i,key] of keys.entries()){
@@ -866,4 +959,4 @@ for(const [i,key] of keys.entries()){
 }
 
 
-await scheduleCheck
+
