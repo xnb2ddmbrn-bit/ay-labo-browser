@@ -396,6 +396,73 @@ nav button:last-child{order:-1}
 #topReload:hover{background:#143963}
 }
 @media(max-width:355px){#meter7 .stamp{display:none}#meter6 .stamp:not(:empty):before{content:''}}
+
+/* Warm surfaces, with a separate high-contrast ink for each theme. */
+body{
+ --bg:#22181e;--box:#35272b;--line:#60494a;--text:#fff6e9;--sub:#e5cabb;--hover:#503536;
+ --red:#ae351c;--accent:#ffb185;--mint:#87e6d7;--tint:#51312b;--rim:#97746b;
+ --wash:#522b27;--wash2:#382229;--shine:#ffffff18;--shadow:#0d020795;--base:#180e13;
+ --panel:inset 0 1px var(--shine),0 3px var(--base),0 10px 24px -8px var(--shadow);
+ background:radial-gradient(ellipse at 0 26%,var(--wash),transparent 60%),linear-gradient(130deg,var(--bg) 42%,var(--wash2)) fixed;
+ min-height:100vh;color-scheme:dark
+}
+body.light{
+ --bg:#fff4df;--box:#fffdf8;--line:#e4caba;--text:#302026;--sub:#63483d;--hover:#ffebd7;
+ --accent:#a13216;--mint:#00635f;--tint:#ffe2c5;--rim:#ad806b;--wash:#ffbd8c;--wash2:#ffdbc0;
+ --shine:#ffffffed;--shadow:#87390946;--base:#d9ae91;color-scheme:light
+}
+body #sky,body.light #sky{opacity:.085}
+header{background:linear-gradient(110deg,var(--tint),var(--box) 52%,var(--box));box-shadow:inset 0 1px var(--shine)}
+.brand i{border-radius:5px;background:linear-gradient(165deg,#d14618,#a32419);box-shadow:0 3px #761f14,0 5px 10px #63200740}
+.brand small{font-weight:700}
+#strip{box-shadow:0 4px 0 var(--base),0 8px 18px -6px var(--shadow)}
+aside,.fund,#list:not([data-key=nisa]){box-shadow:var(--panel);background:var(--box)}
+aside{background:linear-gradient(145deg,var(--box) 35%,color-mix(in srgb,var(--box) 68%,var(--tint)));scrollbar-color:var(--rim) transparent;scrollbar-width:thin}
+h3{color:var(--accent);font-size:13px}
+h1{display:flex;align-items:center;gap:10px;line-height:1.3}
+h1:before{content:"";width:6px;height:1em;border-radius:5px;background:linear-gradient(#ff923c,#bf351b);box-shadow:0 1px 1px #80341150}
+nav button{font-weight:700}
+nav button svg,.tools svg{color:var(--mint);stroke-width:2}
+nav button.on svg{color:inherit}
+.tools button,.foot a,#ordering button,.filters button,dialog form button{
+ background:linear-gradient(var(--box),color-mix(in srgb,var(--box) 68%,var(--tint)));
+ color:var(--text);font-weight:650;border:1px solid var(--rim);
+ box-shadow:inset 0 1px var(--shine),0 2px var(--base),0 4px 7px -3px var(--shadow)
+}
+dialog form button{border-radius:8px;padding:5px 10px}
+#ordering,.filters{gap:8px}
+#ordering button[aria-pressed=true],.filters button[aria-pressed=true]{
+ color:white;background:linear-gradient(#11746f,#005452);border-color:#004e4e;box-shadow:inset 0 1px #ffffff47,0 2px #003c39,0 4px 8px #00332c33
+}
+nav button.on,#reload,#backHome,dialog a,#topReload{
+ background:linear-gradient(175deg,#c9461b,#a32c17 88%);color:white;font-weight:750;
+ box-shadow:inset 0 1px #ffffff65,inset 0 0 0 1px #9b3118,0 3px #75200f,0 6px 12px -3px #76220866;
+ text-shadow:0 1px 2px #651a0d85
+}
+#topReload{border:1px solid #ffd4a8}
+#topReload svg{color:white}
+.row{background:linear-gradient(110deg,color-mix(in srgb,var(--box) 84%,var(--tint)),var(--box) 50%);box-shadow:inset 0 1px var(--shine);font-weight:700}
+.row img{border-radius:10px;box-shadow:0 2px 5px #41190436}
+.row i,.row:hover i,.row:hover b,.row.podium b{color:var(--accent)}
+#list .row .source,.meta,#orderNote{font-size:12px;font-weight:500;line-height:1.6}
+#list .row .publisher{color:var(--mint);font-weight:700}
+#ordering a,.outlets a,.fundTop a{color:var(--mint);font-weight:650;text-underline-offset:3px}
+#ordering a:hover,.fundTop a:hover{text-decoration:underline}
+@media(hover:hover){
+ nav button:not(.on):hover,.tools button:hover,.foot a:hover,#ordering button[aria-pressed=false]:hover,.row:hover{background:var(--hover);box-shadow:inset 4px 0 var(--accent)}
+ nav button.on:hover,#reload:hover,#topReload:hover,#backHome:hover{background:linear-gradient(#b73513,#8c2315)}
+}
+button:enabled:active,.foot a:active{transform:translateY(2px)}
+:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.row:focus-visible,nav button:focus-visible{outline-offset:-4px}
+nav button.on:focus-visible,#strip :focus-visible{outline:3px solid #ffed98;outline-offset:-4px}
+@media(max-width:760px){
+ nav{padding:1px 2px 5px}
+ nav button{min-height:42px}
+ #ordering button,.tools button{min-height:38px}
+ #ordering button{padding:8px 12px}
+ .row{line-height:1.65}
+}
 </style><a id=backHome href="#top-picks" hidden>⌂ AY ホーム</a><div aria-hidden="true" id="sky"></div><header><a href="#top-picks" class=brand title="ホーム"><i>AY</i> LABO <small>BROWSER</small></a><div class=tools><span id=skyNote></span><span id=date></span><button id=shieldOpen><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6"/></svg>広告対策</button><button id=theme></button></div></header><div id=strip><svg id="coast" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
 <defs>
 <linearGradient id="water" x2="0" y2="1"><stop stop-color="var(--water)"/><stop offset="1" stop-color="#062d52"/></linearGradient>
@@ -415,7 +482,7 @@ nav button:last-child{order:-1}
 <div class="now"><div class="place">逗子市 <span id="period">天気予報</span></div>
 <div class="reading"><div id="emblem" aria-hidden="true"></div><strong id="degrees"></strong><span class=value>取得中…</span></div>
 <div class="facts"><small class=summary></small><strong id="chance"></strong></div></div>
-<div id="outlook"></div><span class="stamp"></span></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・NISA・天気・運行情報を再読み込み" aria-label="記事・NISA・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.13.0</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
+<div id="outlook"></div><span class="stamp"></span></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・NISA・天気・運行情報を再読み込み" aria-label="記事・NISA・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.14.0</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
 const $=s=>document.querySelector(s),keys=${JSON.stringify(keys)},labels=${JSON.stringify(labels)},links=${JSON.stringify(keys.map((_,i)=>site(i)))};
 const paths=['M3 4h18v16H3zM6 8h5v5H6zM14 8h4m-4 4h4M6 16h12','M3 10l9-7 9 7v10H3zM10 20v-7h4v7','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18','M3 4v16h18M6 15l5-6 4 3 6-8M16 4h5v5','M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6M12 14v6m-5 1h10','M3 4h18v13H3zM12 17v4m-5 0h10','M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8','M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1'];
 let active=0,seq=0,timer,light=localStorage.mode==='light',saved={};
