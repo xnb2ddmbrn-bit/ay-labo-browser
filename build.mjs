@@ -463,6 +463,28 @@ nav button.on:focus-visible,#strip :focus-visible{outline:3px solid #ffed98;outl
  #ordering button{padding:8px 12px}
  .row{line-height:1.65}
 }
+
+/* Woven ground, behind the weather layer and opaque reading surfaces. */
+body{
+ --thread:#ffb7810b;--weft:#ffb7810a;--seam:#0d02063b;--glint:#ffe6c617;
+ --edgeShade:#1205115c;--edgeLight:#ffb35d0c;
+}
+body.light{
+ --thread:#b54c130b;--weft:#b54c130a;--seam:#8d390e1a;--glint:#fffefa7d;
+ --edgeShade:#9e470d21;--edgeLight:#fff8de66
+}
+body:before{
+ content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+ background:
+  linear-gradient(90deg,var(--seam) 1px,var(--glint) 1px 2px,transparent 2px),
+  linear-gradient(var(--seam) 1px,var(--glint) 1px 2px,transparent 2px),
+  linear-gradient(90deg,var(--thread) 50%,transparent 50%),
+  linear-gradient(var(--weft) 50%,transparent 50%),
+  radial-gradient(ellipse at 40% 32%,var(--edgeLight),transparent 68%);
+ background-size:16px 16px,16px 16px,16px 16px,16px 16px,100% 100%;
+ box-shadow:inset 0 0 64px var(--edgeShade)
+}
+@media(forced-colors:active){body:before{display:none}}
 </style><a id=backHome href="#top-picks" hidden>⌂ AY ホーム</a><div aria-hidden="true" id="sky"></div><header><a href="#top-picks" class=brand title="ホーム"><i>AY</i> LABO <small>BROWSER</small></a><div class=tools><span id=skyNote></span><span id=date></span><button id=shieldOpen><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6"/></svg>広告対策</button><button id=theme></button></div></header><div id=strip><svg id="coast" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
 <defs>
 <linearGradient id="water" x2="0" y2="1"><stop stop-color="var(--water)"/><stop offset="1" stop-color="#062d52"/></linearGradient>
@@ -482,7 +504,7 @@ nav button.on:focus-visible,#strip :focus-visible{outline:3px solid #ffed98;outl
 <div class="now"><div class="place">逗子市 <span id="period">天気予報</span></div>
 <div class="reading"><div id="emblem" aria-hidden="true"></div><strong id="degrees"></strong><span class=value>取得中…</span></div>
 <div class="facts"><small class=summary></small><strong id="chance"></strong></div></div>
-<div id="outlook"></div><span class="stamp"></span></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・NISA・天気・運行情報を再読み込み" aria-label="記事・NISA・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.14.0</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
+<div id="outlook"></div><span class="stamp"></span></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・NISA・天気・運行情報を再読み込み" aria-label="記事・NISA・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.14.1</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
 const $=s=>document.querySelector(s),keys=${JSON.stringify(keys)},labels=${JSON.stringify(labels)},links=${JSON.stringify(keys.map((_,i)=>site(i)))};
 const paths=['M3 4h18v16H3zM6 8h5v5H6zM14 8h4m-4 4h4M6 16h12','M3 10l9-7 9 7v10H3zM10 20v-7h4v7','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18','M3 4v16h18M6 15l5-6 4 3 6-8M16 4h5v5','M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6M12 14v6m-5 1h10','M3 4h18v13H3zM12 17v4m-5 0h10','M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8','M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1'];
 let active=0,seq=0,timer,light=localStorage.mode==='light',saved={};
