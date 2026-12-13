@@ -302,6 +302,20 @@ async function columnData(){
  console.log('Columns totals',rows.length,'images',rows.filter(r=>r.image).length,'counts',rows.filter(r=>r.bookmarks!=null).length,'positive',rows.filter(r=>r.bookmarks>0).length,'genres',genres.slice(1).map((_,i)=>rows.filter(r=>r.genre===i+1).length))
  return {rows,source:new Set(rows.map(r=>r.source)).size+'媒体'}
 }
+
+const timetableSources=['https://timetables.jreast.co.jp/timetable/tt1287/1287020.html','https://timetables.jreast.co.jp/timetable/tt1287/1287021.html','https://transfer-cloud.navitime.biz/keikyubus/courses/timetables?busstop=00020658&course-sequence=0008100171-11']
+async function inspectSchedules(){
+ await Promise.all(timetableSources.map(async(url,i)=>{
+ try{
+ const doc=await get(url,true)
+ console.log('Schedule',i,clean(doc.match(/<title[^>]*>(.*?)<\/title>/s)?.[1]),doc.length)
+ const trs=doc.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)||[]
+ console.log('Schedule',i,trs.length,trs.map(t=>clean(t).slice(0,45)).slice(0,11).join('|'))
+ const first=trs.find(t=>/^(0?6時?|0?7時?)\s/.test(clean(t)))
+ console.log('Schedule',i,(first||'').replace(/\s+/g,' ').slice(0,450))
+ }catch(e){console.warn('Schedule',i,e.message)}
+ }))
+}
 const page=`<!doctype html><html lang="ja"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AY LABO Browser</title><style>
 *{box-sizing:border-box}body{--bg:#101116;--box:#191c24;--line:#30333e;--text:#f5f6fc;--sub:#adb2c3;--hover:#242733;--red:#df123b;margin:0;background:var(--bg);color:var(--text);font:15px system-ui,"Meiryo UI",sans-serif}body.light{--bg:#f1f3f7;--box:white;--line:#e1e4eb;--text:#151826;--sub:#596277;--hover:#f5f7fa}
 button,a{color:inherit;text-decoration:none;font:inherit;cursor:pointer}button{border:none;background:none}header,.tools,.title,nav button,.row,.foot,.brand{display:flex;align-items:center;gap:14px}header,.title,.foot{justify-content:space-between}header{background:var(--box);border-bottom:1px solid var(--line);height:74px;padding:0 4%}.brand{font:italic 950 24px Arial;letter-spacing:-1px;gap:7px}.brand i{background:var(--red);color:white;transform:skew(-12deg);padding:3px 10px}.brand small{font:500 12px system-ui;letter-spacing:2px;margin-left:6px;color:var(--sub)}.tools button,.foot a{padding:9px 14px;border:1px solid var(--line);border-radius:9px;font-size:13px}.tools{font-size:13px;color:var(--sub)}.tools button{color:var(--text)}
@@ -832,6 +846,7 @@ paint()`
 await buildShield()
 
 await fs.writeFile('public/index.html',page)
+const scheduleCheck=inspectSchedules()
 const columns=columnData().catch(e=>{console.warn('Columns',e.message);return {rows:[]}})
 const feeds=await rankings()
 for(const [i,key] of keys.entries()){
@@ -850,3 +865,5 @@ for(const [i,key] of keys.entries()){
  await fs.writeFile('public/'+key+'.json',JSON.stringify(data))
 }
 
+
+await scheduleCheck
