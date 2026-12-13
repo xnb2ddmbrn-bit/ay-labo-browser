@@ -85,18 +85,32 @@ async function news(i,fallback,fresh){
 }
 
 function hourForecast(html){
- const days={}
+ const hourly={},hours={}
  for(const m of html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)){
-  const table=m[1], date=clean(table).normalize('NFKC').match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/)
+  const table=m[1],plain=clean(table).normalize('NFKC'),date=plain.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/)
   if(!date)continue
-  for(const match of table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){
-   const cells=[...match[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(c=>clean(c[1])||c[1].match(/alt=["']([^"']+)["']/i)?.[1]||'')
-   if(cells.length!==24||!cells.some(c=>/晴|曇|雨|雪|霧|雷/.test(c)))continue
-   days[Number(date[1])+'/'+Number(date[2])]=cells.map(c=>c.slice(0,12))
+  const key=Number(date[1])+'/'+Number(date[2]),day={}
+  let label=''
+  for(const match of table.matchAll(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi)){
+   const heading=clean(match[2].split(/<td\b/i)[0]).replace(/\s/g,'')
+   if(heading)label=heading
+   const cells=[...match[2].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(c=>clean(c[1])||c[1].match(/alt=["']([^"']+)["']/i)?.[1]||'')
+   if(cells.length!==24)continue
+   if(cells.some(c=>/晴|曇|雨|雪|霧|雷/.test(c)))day.sky=cells.map(c=>c.slice(0,12))
+   else {
+    const values=cells.map(c=>/^-?\d+(?:\.\d+)?$/.test(c)?Number(c):null)
+    if(!values.some(Number.isFinite))continue
+    if(/気温|temp/i.test(label+match[1]))day.temp=values
+    if(/降水確率|prob-precip/i.test(label+match[1]))day.rain=values
+   }
   }
+  if(!day.sky)continue
+  const sun=[...plain.matchAll(/日の[出入][^\d]{0,8}(\d{1,2}):(\d{2})/g)].map(x=>+x[1]*60 + +x[2])
+  if(sun.length===2)day.sun=sun
+  hourly[key]=day.sky;hours[key]=day
+  console.log('Hourly',key,Object.keys(day).join(','),day.sky[16],day.temp?.[16],day.rain?.[16],day.sun)
  }
- console.log('Hourly forecast',Object.keys(days))
- return days
+ return {hourly,hours}
 }
 
 async function region(i,fresh){
@@ -116,7 +130,7 @@ async function region(i,fresh){
  if(m){let rain=m[4].match(/\d+(?=%)/g);rows.push({title:day.replace(/今日|明日/,'')+'　'+m[1],source:'最高 '+m[2]+'℃　最低 '+m[3]+'℃'+(rain?'　降水確率 最大 '+Math.max(...rain)+'%':''),url:weather})}
  }
  }
- if(!rows.length)throw Error();return {rows,hourly:i===6?hourForecast(html):undefined,source:i===6?'tenki.jp':'Yahoo!路線情報'}
+ if(!rows.length)throw Error();return {rows,...(i===6?hourForecast(html):{}),source:i===6?'tenki.jp':'Yahoo!路線情報'}
 }
 
 const motorSources=[
