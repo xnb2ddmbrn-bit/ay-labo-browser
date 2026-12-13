@@ -303,9 +303,9 @@ async function columnData(){
  return {rows,source:new Set(rows.map(r=>r.source)).size+'媒体'}
 }
 
-const timetableSources=['https://timetables.jreast.co.jp/timetable/tt1287/1287020.html','https://timetables.jreast.co.jp/timetable/tt1287/1287021.html','https://transfer-cloud.navitime.biz/keikyubus/courses/timetables?busstop=00020658&course-sequence=0008100171-11']
+const timetableSources=['https://timetables.jreast.co.jp/2612/timetable/tt1287/1287020.html','https://timetables.jreast.co.jp/2612/timetable/tt1287/1287021.html','https://transfer-cloud.navitime.biz/keikyubus/courses/timetables?busstop=00020658&course-sequence=0008100171-11']
 async function inspectSchedules(){
- await Promise.all(timetableSources.map(async(url,i)=>{
+ await Promise.all(timetableSources.slice(0,2).map(async(url,i)=>{
  try{
  const doc=await get(url,true)
  console.log('Schedule',i,clean(doc.match(/<title[^>]*>(.*?)<\/title>/s)?.[1]),doc.length)
