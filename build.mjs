@@ -331,7 +331,91 @@ nav button:last-child{order:-1}
 @media(max-width:760px){.row.ranked img{width:66px;height:60px}.row.ranked{gap:9px}.row.ranked b{min-width:20px;font-size:16px}nav button:last-child{order:-1}}
 @media(min-width:761px){nav{display:flex;flex-direction:column}nav h3:last-of-type{order:-2}nav h3:last-of-type,nav h3:first-child{padding-top:0;border:none}}
 #backHome{position:fixed;left:14px;bottom:18px;z-index:6;color:white;border-radius:24px;background:#c71139;padding:11px 16px;box-shadow:0 3px 14px #0004;font-weight:700;font-size:14px}
-</style><a id=backHome href="#top-picks" hidden>⌂ AY ホーム</a><div aria-hidden="true" id="sky"></div><header><a href="#top-picks" class=brand title="ホーム"><i>AY</i> LABO <small>BROWSER</small></a><div class=tools><span id=skyNote></span><span id=date></span><button id=shieldOpen><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6"/></svg>広告対策</button><button id=theme></button></div></header><div id=strip><div class=meters><a class=meter href="#weather" id="meter6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8"/></svg><div class=info><small>逗子市　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・NISA・天気・運行情報を再読み込み" aria-label="記事・NISA・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.12.0</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
+#skyNote{display:none}
+:root{--strip:156px}
+#strip{--top:#007ada;--horizon:#89dcf7;--water:#40bce2;--shade:#032350;--glow:#ffec98;--light:#ffffdc;--cloud:.25;--stars:0;border:0;background:linear-gradient(var(--top),var(--horizon) 72%);isolation:isolate;color:#fff;overflow:hidden;box-shadow:0 4px 22px #03172e26}
+#strip[data-time=dusk]{--top:#554699;--horizon:#ff9665;--water:#ca7398;--shade:#2b194f;--glow:#ffd579;--light:#ffefbc}
+#strip[data-time=night]{--top:#061338;--horizon:#4069b0;--water:#4276a3;--shade:#081034;--glow:#92bafa;--light:#f4f6ff;--stars:.85}
+#strip[data-kind=cloud]{--top:#46789f;--horizon:#bbd3df;--water:#599fbe;--cloud:.58}
+#strip:is([data-kind=rain],[data-kind=storm]){--top:#19365a;--horizon:#67a3bb;--water:#548eac;--cloud:.28;--shade:#071e38}
+#strip[data-kind=storm]{--top:#211f51;--horizon:#8876b6}
+#strip[data-kind=snow]{--top:#57789e;--horizon:#e1f5ff;--water:#8ab3d9;--cloud:.56}
+#strip:not([data-kind=sun]){--glow:transparent;--light:transparent;--stars:0}
+#strip:not([data-kind=sun])[data-time=night]{--top:#081632;--horizon:#385074;--cloud:.17;--water:#334c71}
+#strip:before,#strip:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
+#strip:before{background:radial-gradient(circle at 39% 30%,var(--light) 0 19px,transparent 20px),radial-gradient(circle at 39% 30%,var(--glow),transparent 100px)}
+#strip:after{background:linear-gradient(90deg,color-mix(in srgb,var(--shade) 83%,transparent),color-mix(in srgb,var(--shade) 62%,transparent) 21%,transparent 40%,transparent 46%,color-mix(in srgb,var(--shade) 54%,transparent) 63%,var(--shade) 110%)}
+#coast{width:100%;height:100%;position:absolute;inset:0;stroke:none;z-index:-1;pointer-events:none}
+.banks{opacity:var(--cloud)}.stars{opacity:var(--stars)}.drops,.snowfall{display:none}
+#strip:is([data-kind=rain],[data-kind=storm]) .drops,#strip[data-kind=snow] .snowfall{display:block;opacity:.65}
+@media(prefers-reduced-motion:no-preference){.drops{animation:shower 1.25s linear infinite}.snowfall{animation:drift 6s linear infinite}}
+@keyframes shower{to{transform:translateY(72px)}}@keyframes drift{to{transform:translateY(65px)}}
+.meters{height:var(--strip);grid-template-columns:minmax(0,1fr) clamp(215px,24vw,300px) auto;gap:18px}
+#meter6{display:flex;align-items:center;justify-content:space-between;position:relative;padding:0;gap:6px;text-shadow:0 1px 6px #02183075}
+#meter6 small,#meter7 small{color:#ebf6ff}
+.place{font-weight:750;letter-spacing:.08em;font-size:15px;display:flex;align-items:center;gap:9px}
+#period{font-weight:500;font-size:12px;letter-spacing:.02em;border-left:1px solid #ffffff73;padding-left:9px}
+.reading,.facts,#outlook{display:flex;align-items:center}
+.reading{gap:12px;margin:1px 0;white-space:nowrap}
+#degrees{font:700 clamp(38px,4vw,56px)/1 system-ui;letter-spacing:-.045em}
+#degrees:empty,#emblem:empty{display:none}
+#meter6 .value{font-size:clamp(21px,2vw,30px);font-weight:750;letter-spacing:.025em}
+#meter6 svg{display:block;stroke:none;width:100%;height:100%;filter:drop-shadow(0 3px 5px #061b3844)}
+#emblem{width:64px;height:64px;margin-left:-3px}
+.facts{gap:16px;font-size:13px}
+#meter6 .summary{font-size:13px;font-weight:600}
+#chance{color:#cbf6ff}
+#outlook{gap:4px;padding:10px 8px;border-radius:16px;background:#071e415c;border:1px solid #ffffff40;backdrop-filter:blur(8px)}
+#outlook:empty{display:none}
+#outlook div{display:grid;justify-items:center;min-width:60px;font-size:14px}
+#outlook div+div{border-left:1px solid #ffffff30}
+#outlook svg{width:33px;height:33px;margin:2px 0}
+#meter6 .stamp{position:absolute;bottom:-18px;left:0;color:#d5ebff;font-size:10px}
+#meter6 .stamp:not(:empty):before{content:'tenki.jp　'}
+#meter7{border:1px solid #ffffff47;border-radius:16px;background:#061d3d78;backdrop-filter:blur(9px);padding:13px 16px;gap:12px;min-height:104px}
+#meter7 .sub{display:block}#meter7 svg{color:#d3ecff}#meter7 .value{font-size:18px;line-height:1.6}#meter7 .good{color:#79ffd7}#meter7 .warn{color:#ffce99}
+#topReload{background:#ffffff1c;border-color:#ffffff61;color:white;margin:0}
+#topReload:hover{background:#ffffff40}
+@media(max-width:1040px){.meters{gap:10px}#outlook div{min-width:47px}#meter7{padding:10px;gap:7px}#strip:before{background-position:0 0}#emblem{width:54px;height:54px}}
+@media(max-width:890px){#outlook{display:none}#strip:before{transform:translateX(12%)}}
+@media(max-width:700px){
+:root{--strip:152px}
+.meters{width:100%;grid-template-columns:minmax(0,1fr) 48px;grid-template-rows:110px 42px;gap:0}
+#meter6{padding:0 4%;grid-column:1/3;height:110px}
+#strip:before{transform:translateX(39%)}#coast{width:150%;left:17%;height:110px}
+#strip:after{background:linear-gradient(90deg,#071f43dc,transparent 87%)}
+#meter6 .value{font-size:21px}#emblem{width:46px;height:46px}#degrees{font-size:37px}
+#meter6 .stamp{top:8px;bottom:auto;right:4%;left:auto;background:#09234477;border-radius:12px;padding:3px 8px}
+.place{font-size:13px}.facts,#meter6 .summary{font-size:12px}.reading{gap:9px}
+#meter7{background:#0b223c;height:42px;min-height:0;border:0;border-radius:0;padding:0 0 0 4%;gap:7px}
+#meter7 svg{display:block;width:19px;height:19px}
+#meter7 .info{display:flex;align-items:center;gap:10px}#meter7 small{white-space:nowrap;font-size:12px}
+#meter7 .sub{min-width:0}#meter7 .value{font-size:13px}#meter7 .summary{display:none}
+#meter7 .stamp{font-size:10px}
+#topReload{width:48px;height:42px;border:0;border-radius:0;background:#0b223c}
+#topReload:hover{background:#143963}
+}
+@media(max-width:355px){#meter7 .stamp{display:none}#meter6 .stamp:not(:empty):before{content:''}}
+</style><a id=backHome href="#top-picks" hidden>⌂ AY ホーム</a><div aria-hidden="true" id="sky"></div><header><a href="#top-picks" class=brand title="ホーム"><i>AY</i> LABO <small>BROWSER</small></a><div class=tools><span id=skyNote></span><span id=date></span><button id=shieldOpen><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6"/></svg>広告対策</button><button id=theme></button></div></header><div id=strip><svg id="coast" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
+<defs>
+<linearGradient id="water" x2="0" y2="1"><stop stop-color="var(--water)"/><stop offset="1" stop-color="#062d52"/></linearGradient>
+<pattern id="foam" width="175" height="32" patternUnits="userSpaceOnUse"><path d="M8 8h19m3 0h8m16 11h55m-19-14h15m25 8h31M18 26h40m53 3h21" stroke="white" stroke-opacity=".33" stroke-width="1.3"/></pattern>
+<pattern id="stars" width="139" height="59" patternUnits="userSpaceOnUse"><circle cx="24" cy="17" r="1.3" fill="white"/><circle cx="108" cy="31" r=".9" fill="white"/><circle cx="61" cy="52" r=".7" fill="white"/></pattern>
+<pattern id="showers" width="87" height="72" patternUnits="userSpaceOnUse"><path d="M18 4l-6 15m48 5-8 21m-22 4-4 10m58-5-6 15" stroke="#d5f5ff" stroke-width="1.6"/></pattern>
+<pattern id="flakes" width="85" height="65" patternUnits="userSpaceOnUse"><g fill="white"><circle cx="15" cy="9" r="2"/><circle cx="57" cy="25" r="3"/><circle cx="28" cy="46" r="1.3"/><circle cx="76" cy="56" r="1.7"/></g></pattern>
+</defs>
+<path class="stars" fill="url(#stars)" d="M0 0H1440V130H0Z"/>
+<g class="banks" fill="#f4fbff"><path d="M0 53Q38 3 107 30Q167 -6 228 45Q289 20 320 64Q408 53 447 81H0ZM868 60Q913 18 972 36Q998 5 1036 17Q1110 -24 1177 26Q1260 -8 1310 39Q1410 14 1440 33V73H820Z"/><path opacity=".6" d="M285 38Q356 -21 418 18Q451 1 501 36Q543 21 583 46H275ZM595 92Q656 57 692 71Q755 29 798 82Q870 65 875 92Z"/></g>
+<path fill="#30516a" opacity=".56" d="M0 132V95L128 115L236 106L295 119L392 105L464 116L531 105L581 97L648 63L679 63L740 99L828 116L930 94L996 116L1071 104L1210 114L1320 94L1440 76V132Z"/>
+<path fill="#e2f2fd" opacity=".75" d="M602 87L648 63L679 63L722 89L688 78L690 84L672 77L658 86L657 78L632 85L642 77Z"/>
+<path fill="url(#water)" d="M0 126H1440V180H0Z"/><path fill="url(#foam)" d="M0 127H1440V180H0Z"/>
+<path fill="#0c334a" opacity=".85" d="M0 74Q82 84 137 116L209 112L262 132L394 140H0ZM929 137L992 129L1027 115L1084 119L1168 90L1237 97L1312 70L1440 47V144Z"/>
+<g transform="translate(537 106)" fill="#fffcf2"><path d="M0 40H54L45 46H12Z M26 0V37H3Z"/><path opacity=".72" d="M29 9L49 37H29Z"/><path d="M2 49H51M12 53H36" stroke="white" stroke-opacity=".55"/></g>
+<path class="drops" fill="url(#showers)" d="M0 -80H1530V190H0Z"/><path class="snowfall" fill="url(#flakes)" d="M0 -80H1530V190H0Z"/></svg><div class=meters><a class=meter href="#weather" id="meter6">
+<div class="now"><div class="place">逗子市 <span id="period">天気予報</span></div>
+<div class="reading"><div id="emblem" aria-hidden="true"></div><strong id="degrees"></strong><span class=value>取得中…</span></div>
+<div class="facts"><small class=summary></small><strong id="chance"></strong></div></div>
+<div id="outlook"></div><span class="stamp"></span></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・NISA・天気・運行情報を再読み込み" aria-label="記事・NISA・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.13.0</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
 const $=s=>document.querySelector(s),keys=${JSON.stringify(keys)},labels=${JSON.stringify(labels)},links=${JSON.stringify(keys.map((_,i)=>site(i)))};
 const paths=['M3 4h18v16H3zM6 8h5v5H6zM14 8h4m-4 4h4M6 16h12','M3 10l9-7 9 7v10H3zM10 20v-7h4v7','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18','M3 4v16h18M6 15l5-6 4 3 6-8M16 4h5v5','M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6M12 14v6m-5 1h10','M3 4h18v13H3zM12 17v4m-5 0h10','M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8','M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1'];
 let active=0,seq=0,timer,light=localStorage.mode==='light',saved={};
@@ -345,17 +429,50 @@ $('#shieldOpen').onclick=()=>$('#shield').showModal();
 
 const sky=document.querySelector('#sky');
 let forecast;
+function weatherKind(t){
+ return /雷/.test(t)?'storm':/雪|みぞれ/.test(t)?'snow':/雨/.test(t)?'rain':/曇|霧/.test(t)?'cloud':/晴/.test(t)?'sun':'neutral'
+}
+function symbol(kind,night){
+ const sun='<circle cx="36" cy="36" r="19" fill="#ffda59"/><path d="M36 4v7m0 50v7M4 36h7m50 0h7M13 13l5 5m36 36 5 5m0-46-5 5M18 54l-5 5" fill="none" stroke="#ffe58a" stroke-width="5"/>'
+ const moon='<path fill="#fff4be" d="M43 8a28 28 0 1 0 21 39A30 30 0 0 1 43 8"/><path fill="#fff" d="M54 13l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>'
+ const cloud='<path fill="#b7dcf6" d="M17 49a13 13 0 1 1 1-26 20 20 0 0 1 39 3 12 12 0 1 1-2 23Z"/><path fill="#f4fbff" d="M17 46a12 12 0 0 1 2-24 18 18 0 0 1 35 4 10 10 0 1 1 1 20Z"/>'
+ const drops='<path d="M21 55l-4 9m19-9-4 10m19-10-4 9" stroke="#67e5ff" stroke-width="5"/>'
+ const snow='<g fill="white"><circle cx="19" cy="58" r="4"/><circle cx="36" cy="64" r="4"/><circle cx="53" cy="58" r="4"/></g>'
+ const thunder='<path fill="#ffda53" d="M35 37h13L36 52h9L24 71l6-15h-8Z"/>'
+ return '<svg viewBox="0 0 72 72" aria-hidden="true">'+(kind==='sun'?(night?moon:sun):kind==='neutral'?'':kind==='cloud'?'<g transform="translate(0 10)">'+cloud+'</g>':cloud+(kind==='storm'?thunder:kind==='snow'?snow:drops))+'</svg>'
+}
 function updateSky(){
- const d=new Date(Date.now()+32400000),h=d.getUTCHours(),day=(d.getUTCMonth()+1)+'/'+d.getUTCDate();
- const time=h<5||h>=19?'night':h<7||h>=16?'dusk':'day';
- const hourly=forecast?.hourly?.[day]?.[h];
- const daily=forecast?.rows?.find(r=>r.title.startsWith(day.split('/').join('月')+'日'))?.title.split('　')[1];
- const condition=hourly||(daily?.split('のち')[h<12?0:1]||daily)?.split('時々')[0]||'';
- const kind=/雪|みぞれ/.test(condition)?'snow':/雨|雷/.test(condition)?'rain':/曇|霧/.test(condition)?'cloud':/晴/.test(condition)?'sun':'neutral';
- sky.dataset.time=time;sky.dataset.kind=kind;
- const caption=$('#skyNote');
- caption.textContent=condition?(hourly?(h+1)+'時の予報　':'日別予報　')+condition:'逗子市';
- caption.title='背景は逗子市の予報と日本時間に連動します';
+ const d=new Date(Date.now()+32400000),h=d.getUTCHours(),minute=h*60+d.getUTCMinutes()
+ const key=x=>(x.getUTCMonth()+1)+'/'+x.getUTCDate()
+ const day=key(d),today=forecast?.hours?.[day],sun=today?.sun||[360,1080]
+ const time=minute<sun[0]-30||minute>=sun[1]+30?'night':minute<sun[0]+35||minute>=sun[1]-55?'dusk':'day'
+ const hourly=today?.sky?.[h]||forecast?.hourly?.[day]?.[h]
+ const daily=forecast?.rows?.find(r=>r.title.startsWith(day.replace('/','月')+'日'))
+ const condition=hourly||daily?.title.split('　')[1]||''
+ const kind=weatherKind(condition.split('のち')[0].split('時々')[0])
+ sky.dataset.time=time;sky.dataset.kind=kind
+ const strip=$('#strip')
+ strip.dataset.kind=kind;strip.dataset.time=time
+ $('#emblem').innerHTML=symbol(kind,minute<sun[0]||minute>=sun[1])
+ const temperature=today?.temp?.[h],chance=today?.rain?.[h]
+ $('#degrees').textContent=hourly&&Number.isFinite(temperature)?temperature+'°':''
+ $('#period').textContent=hourly?(h+1)+'時の予報':daily?'今日の予報':'天気予報'
+ $('#meter6 .value').textContent=condition||(forecast?'予報なし':'取得中…')
+ $('#meter6 .summary').textContent=daily?daily.source.split('　降水')[0].replace('最高 ','↑ ').replace('　最低 ','　↓ '):''
+ $('#chance').textContent=hourly&&Number.isFinite(chance)?'降水 '+chance+'%':''
+ $('#skyNote').textContent=condition?'逗子市　'+condition:'逗子市'
+ $('#outlook').replaceChildren()
+ for(let j=1;j<=3;j++){
+  const t=new Date(+d+j*3600000),idx=t.getUTCHours(),f=forecast?.hours?.[key(t)],desc=f?.sky?.[idx]
+  if(!desc)continue
+  const [rise,set]=f.sun||[360,1080],m=(idx+1)*60
+  const item=document.createElement('div')
+  item.innerHTML='<small>'+(idx+1)+'時</small>'+symbol(weatherKind(desc),m<rise||m>=set)+'<strong></strong>'
+  item.querySelector('strong').textContent=Number.isFinite(f.temp?.[idx])?f.temp[idx]+'°':desc
+  item.title=(idx+1)+'時 '+desc+(Number.isFinite(f.rain?.[idx])?' 降水確率 '+f.rain[idx]+'%':'')
+  item.setAttribute('aria-label',item.title+' '+item.querySelector('strong').textContent)
+  $('#outlook').append(item)
+ }
 }
 updateSky();setInterval(updateSky,60000);
 
@@ -368,18 +485,20 @@ async function refreshMeters(force=false){
    const res=await fetch('./'+keys[i]+'.json'+(force?'?v='+Date.now():''),{cache:'no-cache',signal:AbortSignal.timeout(12000)});
    const d=await res.json();
    if(run!==widgetTick)return;
-   if(i===6){forecast=d;updateSky()}
+   
    const r=d.rows[0];
    if(!r||!d.at)throw Error();
    const old=Date.now()-d.at>2700000;
    const clock=fmt(d.at).split(' ').pop().slice(0,-3);
    stamp.textContent=(old?'前回 ':'')+clock+' 取得';
+   if(i===6){forecast=d;updateSky();box.title='tenki.jp ｜ '+r.title+' '+r.source+' ｜ '+fmt(d.at)+' JST';return}
    val.textContent=r.title.replace('　',' ');
    val.className='value'+(old?' warn':i===7?(/平常|正常/.test(r.title)?' good':' warn'):'');
    detail.textContent=i===6?r.source.replace('最高 ','').replace('　最低 ',' / ').replace('　降水確率 最大 ','  ☂ '):(r.source||'運行情報を見る');
    box.title=r.title+' '+r.source+' ｜ '+fmt(d.at)+' JST';
   }catch{
    if(run!==widgetTick)return;
+   if(i===6){if(forecast?.at){stamp.textContent='前回 '+fmt(forecast.at)+' 取得';return}forecast={};updateSky()}
    val.className='value';val.textContent='取得できません';stamp.textContent='';detail.textContent='詳細を確認 ↗';
   }
  }))
