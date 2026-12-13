@@ -13,7 +13,7 @@ function photo(raw,base){
   if(!raw)return
   const u=new URL(clean(raw),base)
   if(u.protocol==='http:')u.protocol='https:'
-  if(u.protocol!=='https:'||u.username||u.password||u.port||!/(^|\.)(yimg\.jp|yahoo\.co\.jp|as-web\.jp|motorsport\.com|motorsportimages\.com|autosport\.com)$/i.test(u.hostname))return
+  if(u.protocol!=='https:'||u.username||u.password||u.port||!/(^|\.)(yimg\.jp|yahoo\.co\.jp|as-web\.jp|motorsport\.com|motorsportimages\.com|autosport\.com|kusuguru\.co\.jp|gigazine\.net|studyhacker\.net|lifehacker\.jp|hotpepper\.jp|entabe\.jp|bestcarweb\.jp|kuruma-news\.jp|dailyportalz\.jp|omocoro\.jp|rocketnews24\.com|st-hatena\.com|hatena\.ne\.jp|hatenausercontent\.com|wp\.com)$/i.test(u.hostname))return
   if(/(?:noimage|no_image|default[-_]|logo[._-]|placeholder|spacer\.|ogp_default)/i.test(u.pathname))return
   return u.href
  }catch{}
@@ -252,6 +252,59 @@ function mergeNews(data,i,feeds){
  data.ranked=feeds.lists[i].slice(0,20)
  data.section=rankNames[i]
  console.log('Merged',keys[i],incoming.length,'Reuters /',data.rows.length,'latest')
+}
+
+const genres=['すべて','💡 雑学・科学','🧠 心理・人生','🍺 グルメ・趣味','🚗 クルマ・技術','😂 面白ネタ']
+const columnFeeds=[
+ [1,'ナゾロジー','https://nazology.kusuguru.co.jp/feed'],
+ [1,'GIGAZINE','https://gigazine.net/news/rss_2.0/'],
+ [2,'STUDY HACKER','https://studyhacker.net/feed'],
+ [2,'ライフハッカー・ジャパン','https://www.lifehacker.jp/feed/index.xml'],
+ [3,'メシ通','https://www.hotpepper.jp/mesitsu/feed'],
+ [3,'えん食べ','https://entabe.jp/rss'],
+ [4,'ベストカーWeb','https://bestcarweb.jp/feed'],
+ [4,'くるまのニュース','https://kuruma-news.jp/feed'],
+ [5,'デイリーポータルZ','https://dailyportalz.jp/feed/atom'],
+ [5,'オモコロ','https://omocoro.jp/feed/'],
+ [5,'ロケットニュース24','https://rocketnews24.com/feed/']
+]
+async function readColumns([genre,source,feed]){
+ const xml=await get(feed,true),rows=[]
+ for(const m of xml.matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi)){
+  const item=m[2],title=clean(item.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1])
+  const link=clean(item.match(/<link\b[^>]*\bhref=["']([^'"]+)/i)?.[1]||item.match(/<link>([\s\S]*?)<\/link>/i)?.[1])
+  const time=Date.parse(clean(item.match(/<(pubDate|dc:date|published|updated)>([^<]+)</i)?.[2]))
+  if(!title||!time||time>Date.now()+600000||time<Date.now()-30*86400000||!/^https?:\/\//i.test(link)||/【PR】|［PR］|Amazonセール|タイムセール|スポンサーリンク/i.test(title))continue
+  const u=new URL(link)
+  if(u.hostname.replace(/^www\./,'')!==new URL(feed).hostname.replace(/^www\./,'')||u.port||u.username||u.password)continue
+  u.protocol='https:';u.hash=''
+  for(const k of [...u.searchParams.keys()])if(/^utm_/i.test(k))u.searchParams.delete(k)
+  let topic=genre
+  if(/心理|メンタル|人間関係|自己肯定|脳科学|ストレス|生き方|幸福感/.test(title))topic=2
+  else if(/グルメ|ラーメン|レシピ|カレー|寿司|定食|食べて|食べ比べ|ビール|スイーツ|コンビニ/.test(title))topic=3
+  else if(source==='GIGAZINE'&&!/研究|科学|宇宙|なぜ|地球|発見|歴史|実験|動物|生物/.test(title))continue
+  else if(source==='ライフハッカー・ジャパン'&&!/人生|思考|心|人間|習慣|悩|睡眠|仕事|勉強|時間術/.test(title))continue
+  const url=u.href
+  rows.push({genre:topic,source,title,url,time,image:rssImage(item,url)})
+  if(rows.length>=8)break
+ }
+ console.log('Columns',source,rows.length,rows.filter(r=>r.image).length)
+ return rows
+}
+async function columnData(){
+ const articles=(await Promise.all(columnFeeds.map(f=>readColumns(f).catch(e=>{console.warn('Columns',f[1],e.message);return []})))).flat()
+ const rows=[...new Map(articles.map(r=>[r.url,r])).values()].sort((a,b)=>b.time-a.time)
+ const batches=[]
+ for(let j=0;j<rows.length;j+=12)batches.push(rows.slice(j,j+12))
+ await Promise.all(batches.map(async group=>{
+  try{
+   const params=new URLSearchParams(group.map(r=>['url',r.url]))
+   const counts=JSON.parse(await get('https://b.hatena.ne.jp/entry.counts?'+params))
+   for(const r of group)if(Number.isInteger(counts[r.url]))r.bookmarks=counts[r.url]
+  }catch(e){console.warn('Columns counts',e.message)}
+ }))
+ console.log('Columns totals',rows.length,'images',rows.filter(r=>r.image).length,'counts',rows.filter(r=>r.bookmarks!=null).length,'positive',rows.filter(r=>r.bookmarks>0).length,'genres',genres.slice(1).map((_,i)=>rows.filter(r=>r.genre===i+1).length))
+ return {rows,source:new Set(rows.map(r=>r.source)).size+'媒体'}
 }
 const page=`<!doctype html><html lang="ja"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AY LABO Browser</title><style>
 *{box-sizing:border-box}body{--bg:#101116;--box:#191c24;--line:#30333e;--text:#f5f6fc;--sub:#adb2c3;--hover:#242733;--red:#df123b;margin:0;background:var(--bg);color:var(--text);font:15px system-ui,"Meiryo UI",sans-serif}body.light{--bg:#f1f3f7;--box:white;--line:#e1e4eb;--text:#151826;--sub:#596277;--hover:#f5f7fa}
@@ -749,6 +802,7 @@ paint()`
 await buildShield()
 
 await fs.writeFile('public/index.html',page)
+const columns=columnData().catch(e=>{console.warn('Columns',e.message);return {rows:[]}})
 const feeds=await rankings()
 for(const [i,key] of keys.entries()){
  let data
@@ -765,3 +819,5 @@ for(const [i,key] of keys.entries()){
  console.log(key,data.rows.length)
  await fs.writeFile('public/'+key+'.json',JSON.stringify(data))
 }
+
+await fs.writeFile('public/columns.json',JSON.stringify({...await columns,at:Date.now()}))
