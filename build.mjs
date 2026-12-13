@@ -1,21 +1,7 @@
-async function rankingInfo(){
- const url='https://news.yahoo.co.jp/ranking/access/news'
- try{
- const html=await get(url,true)
- const links=[...new Set([...html.matchAll(/href="([^"]*\/ranking\/access[^"]*)"/g)].map(m=>m[1]))]
- console.log('RankLinks',links.join(' '))
- const items=[...html.matchAll(/<a\b([^>]*_cl_vmodule:ranking;_cl_link:title;[^>]*)>([\s\S]*?)<\/a>/g)]
- console.log('RankHTML',items.length,items[0]?.[2].slice(-850))
- console.log('RankText',items.slice(0,3).map(m=>clean(m[2])).join('|'))
- const h=await get('https://news.yahoo.co.jp/media/reut',true)
- console.log('ReutLinks',[...new Set([...h.matchAll(/href="([^"]*(?:reut|ranking)[^"]*)"/g)].map(m=>m[1]))].join(' ').slice(0,1100))
- }catch(e){console.warn(e.message)}
-}
-await rankingInfo()
-const keys=['top-picks','domestic','world','business','sports','it','weather','train','nisa'];
-const labels=['主要ニュース','国内','海外','経済','スポーツ','IT','逗子市の天気','横須賀線','NISA'];
+const keys=['top-picks','domestic','world','business','sports','it','weather','train','nisa','reuters'];
+const labels=['主要ニュース','国内','海外','経済','スポーツ','IT','逗子市の天気','横須賀線','NISA','ロイター'];
 const weather='https://tenki.jp/forecast/3/17/4610/14208/', train='https://transit.yahoo.co.jp/diainfo/29/0';
-const site=i=>i===8?'https://finance.yahoo.co.jp/funds/':i===6?weather:i===7?train:'https://news.yahoo.co.jp/'+(i?'categories/'+keys[i]:'');
+const site=i=>i===9?'https://www.reuters.com/jp/':i===8?'https://finance.yahoo.co.jp/funds/':i===6?weather:i===7?train:'https://news.yahoo.co.jp/'+(i?'categories/'+keys[i]:'');
 function clean(s=''){return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|amp|lt|gt|quot|#39);/g,m=>({'&nbsp;':' ','&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m])).replace(/\s+/g,' ').trim()}
 async function get(url,fresh){
  const res=await fetch(url,{signal:AbortSignal.timeout(6000),headers:fresh?{'Cache-Control':'no-cache'}:{}});
@@ -196,6 +182,38 @@ async function fundData(){
  }))
  return {rows,source:'Yahoo!ファイナンス'}
 }
+const rankRoot='https://news.yahoo.co.jp/ranking/access/news'
+const rankNames=['総合','国内','国際','経済','スポーツ','IT・科学']
+const rankURLs=['','/domestic','/world','/business','/sports','/it-science'].map(s=>rankRoot+s)
+const reutURL='https://news.yahoo.co.jp/media/reut'
+async function publisherList(url,section){
+ const html=await get(url,true),rows=[],ranked=section!==undefined
+ for(const m of html.matchAll(/<a\b([^>]*?)>([\s\S]*?)<\/a>/gi)){
+  const link=m[1].match(/href="(https:\/\/news\.yahoo\.co\.jp\/articles\/[a-f0-9]{40})"/i)?.[1]
+  if(!link||!m[1].includes(ranked?'_cl_vmodule:ranking;_cl_link:title;':'_cl_vmodule:st_media;_cl_link:article;'))continue
+  const fields=m[2].split(/<time\b/i),date=clean(fields[1]?.split('</time>')[0]?.replace(/^[^>]*>/,'')||'')
+  const author=ranked?fields[0].match(/<span\b[^>]*>([^<>]+)<\/span>\s*$/i):null
+  const rank=ranked?Number(m[2].match(/^\s*<span\b[^>]*>(\d+)<\/span>/i)?.[1]):0
+  if(ranked&&(!rank||!author))continue
+  const title=clean(fields[0].slice(0,author?.index).replace(/^\s*<span\b[^>]*>\d+<\/span>/i,''))
+  if(!title||rows.some(r=>r.url===link))continue
+  rows.push({url:link,title,source:ranked?clean(author[1]):'ロイター',date,image:rssImage(m[2],link),...(ranked?{rank,section:rankNames[section]}:{})})
+ }
+ console.log('NewsFeed',url,rows.length,rows[0]?.title,rows[0]?.source)
+ return rows
+}
+async function rankings(){
+ const lists=[]
+ for(const links of [rankURLs.slice(0,3),rankURLs.slice(3).concat(reutURL)]){
+  lists.push(...await Promise.all(links.map(url=>publisherList(url,url===reutURL?undefined:rankURLs.indexOf(url)).catch(e=>{console.warn(url,e.message);return []}))))
+ }
+ const latest=lists.pop(),ranked=[]
+ for(const r of [...lists[0],...lists.slice(1).flat().sort((a,b)=>a.rank-b.rank)]){
+   if(/^(ロイター|Reuters)$/i.test(r.source)&&!ranked.some(x=>x.url===r.url))ranked.push(r)
+ }
+ console.log('Reuters ranked',ranked.map(r=>r.section+r.rank).join(','),'latest',latest.length)
+ return {lists,latest,ranked}
+}
 const page=`<!doctype html><html lang="ja"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AY LABO Browser</title><style>
 *{box-sizing:border-box}body{--bg:#101116;--box:#191c24;--line:#30333e;--text:#f5f6fc;--sub:#adb2c3;--hover:#242733;--red:#df123b;margin:0;background:var(--bg);color:var(--text);font:15px system-ui,"Meiryo UI",sans-serif}body.light{--bg:#f1f3f7;--box:white;--line:#e1e4eb;--text:#151826;--sub:#596277;--hover:#f5f7fa}
 button,a{color:inherit;text-decoration:none;font:inherit;cursor:pointer}button{border:none;background:none}header,.tools,.title,nav button,.row,.foot,.brand{display:flex;align-items:center;gap:14px}header,.title,.foot{justify-content:space-between}header{background:var(--box);border-bottom:1px solid var(--line);height:74px;padding:0 4%}.brand{font:italic 950 24px Arial;letter-spacing:-1px;gap:7px}.brand i{background:var(--red);color:white;transform:skew(-12deg);padding:3px 10px}.brand small{font:500 12px system-ui;letter-spacing:2px;margin-left:6px;color:var(--sub)}.tools button,.foot a{padding:9px 14px;border:1px solid var(--line);border-radius:9px;font-size:13px}.tools{font-size:13px;color:var(--sub)}.tools button{color:var(--text)}
@@ -259,16 +277,29 @@ dialog::backdrop{background:#060b17aa}dialog h2{margin:0}dialog a{display:inline
 .plus{color:#ff7188}.minus{color:#72b2ff}.light .plus{color:#bd193c}.light .minus{color:#1658bd}
 .trend{display:block;width:100%;height:auto;color:#54cbb7;touch-action:pan-y;cursor:crosshair}.light .trend{color:#007d70}
 @media(max-width:930px){.fundGrid{grid-template-columns:1fr}.fund h2{min-height:0}}
-nav button:last-child{order:-1}
+nav button:nth-last-child(2){order:-1}
+nav button:last-child{order:1}
+@media(min-width:761px){nav h3:nth-of-type(2),nav h3:nth-of-type(2)+button,nav h3:nth-of-type(2)+button+button{order:2}}
+#ordering{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+#ordering button{font-size:13px;padding:8px 15px;border:1px solid var(--line);background:var(--box);border-radius:18px}
+#ordering button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+#ordering button:disabled{opacity:.45;cursor:default}
+#ordering a{font-size:13px;margin-left:auto;color:var(--sub)}
+#orderNote{font-size:12px;color:var(--sub);width:100%;margin-top:6px}
+.row.ranked b{display:inline-block;font:italic 800 20px system-ui;min-width:27px;text-align:center}
+.row.podium b{color:var(--red)}
+.groupLabel{padding:14px 18px;font-weight:700;font-size:13px;background:var(--hover)}
+@media(max-width:760px){.row.ranked img{width:66px;height:60px}.row.ranked{gap:9px}.row.ranked b{min-width:20px;font-size:16px}nav button:last-child{order:-1}}
 @media(min-width:761px){nav{display:flex;flex-direction:column}nav h3:last-of-type{order:-2}nav h3:last-of-type,nav h3:first-child{padding-top:0;border:none}}
 #backHome{position:fixed;left:14px;bottom:18px;z-index:6;color:white;border-radius:24px;background:#c71139;padding:11px 16px;box-shadow:0 3px 14px #0004;font-weight:700;font-size:14px}
-</style><a id=backHome href="#top-picks" hidden>⌂ AY ホーム</a><div aria-hidden="true" id="sky"></div><header><a href="#top-picks" class=brand title="ホーム"><i>AY</i> LABO <small>BROWSER</small></a><div class=tools><span id=skyNote></span><span id=date></span><button id=shieldOpen><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6"/></svg>広告対策</button><button id=theme></button></div></header><div id=strip><div class=meters><a class=meter href="#weather" id="meter6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8"/></svg><div class=info><small>逗子市　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・NISA・天気・運行情報を再読み込み" aria-label="記事・NISA・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.10.0</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
+</style><a id=backHome href="#top-picks" hidden>⌂ AY ホーム</a><div aria-hidden="true" id="sky"></div><header><a href="#top-picks" class=brand title="ホーム"><i>AY</i> LABO <small>BROWSER</small></a><div class=tools><span id=skyNote></span><span id=date></span><button id=shieldOpen><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6"/></svg>広告対策</button><button id=theme></button></div></header><div id=strip><div class=meters><a class=meter href="#weather" id="meter6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8"/></svg><div class=info><small>逗子市　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・NISA・天気・運行情報を再読み込み" aria-label="記事・NISA・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.11.0</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
 const $=s=>document.querySelector(s),keys=${JSON.stringify(keys)},labels=${JSON.stringify(labels)},links=${JSON.stringify(keys.map((_,i)=>site(i)))};
 const paths=['M3 4h18v16H3zM6 8h5v5H6zM14 8h4m-4 4h4M6 16h12','M3 10l9-7 9 7v10H3zM10 20v-7h4v7','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18','M3 4v16h18M6 15l5-6 4 3 6-8M16 4h5v5','M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6M12 14v6m-5 1h10','M3 4h18v13H3zM12 17v4m-5 0h10','M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8','M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1'];
 let active=0,seq=0,timer,light=localStorage.mode==='light',saved={};
 function paint(){document.body.classList.toggle('light',light);$('#theme').textContent=light?'☾ ダーク':'☀ ライト'}
 paint();$('#theme').onclick=()=>{light=!light;paint();localStorage.mode=light?'light':'dark'};
 paths.push('M3 3v18h18M6 15l5-5 4 3 6-8M16 5h5v5');
+paths.push('M12 3a9 9 0 1 1-.01 0M12 7a5 5 0 1 1-.01 0M12 11v2');
 labels.forEach((name,i)=>{if(i===0||i===6||i===8)$('nav').insertAdjacentHTML('beforeend','<h3>'+(i===8?'投資':i?'地域情報':'ニュース')+'</h3>');let b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>'+name;b.onclick=()=>{if(active===i)load(true);else location.hash=keys[i]};$('nav').append(b)});
 const fmt=t=>new Date(t).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 
@@ -356,15 +387,40 @@ function drawFunds(rows,list){
  }
  list.insertAdjacentHTML('beforeend','<p class=fundNote>つみたて ・ 分配金再投資コース<br>グラフは公表基準価額の推移です。前日比は前営業日との比較で、分配金再投資後の個人の損益は含みません。グラフをなぞると日別の値を確認できます。</p>')
 }
+let popular=true
+const orderButtons=[...document.querySelectorAll('#ordering button')]
+orderButtons.forEach((b,n)=>b.onclick=()=>{popular=n===0;load()})
+function chooseRows(data,i){
+ const ranks=data.ranked||[], useRank=popular&&(i!==4||filter<2)
+ const relevant=data.rows.filter(r=>i!==4||!filter||(filter===1?!names.includes(r.source):r.source===names[filter-2]))
+ if(!useRank)return relevant
+ const rankedUrls=new Set(ranks.map(r=>r.url))
+ const extra=i===9?relevant:i===4&&!filter?relevant.filter(r=>names.includes(r.source)):[]
+ if(!ranks.length)return relevant
+ return [...ranks,...extra.filter(r=>!rankedUrls.has(r.url))]
+}
+function showOrder(data,i,visible){
+ if(i>=6&&i!==9)return
+ const ranked=visible.some(r=>r.rank)
+ const note=$('#orderNote')
+ const disabled=i===4&&filter>=2
+ orderButtons[0].disabled=disabled
+ orderButtons.forEach((b,n)=>b.setAttribute('aria-pressed',n===0?popular&&!disabled:!popular||disabled))
+ note.textContent=disabled?'配信元の閲覧順位は非公開のため新着順で表示':!popular?'新着記事':!ranked?(i===9?'Yahoo!ニュースの集計対象で順位を確認できた記事がないため、新着を表示':'ランキング未取得のため新着を表示'):i===9?'Yahoo!ニュースの総合順位を優先し、次に部門別の順位順で表示。ロイター公式の順位とは異なります。':'Yahoo!ニュース アクセスランキング ・ '+data.section
+}
 async function load(force=false){
 const meters=force?refreshMeters(true):null;
 $('#topReload').disabled=true;
 $('#motors').hidden=active!==4;
+$('#ordering').hidden=active>=6&&active!==9;
+$('#orderNote').textContent='';
+$('#ordering a').href=active===9?links[9]:${JSON.stringify(rankURLs)}[active]||links[active];
+$('#ordering a').textContent=active===9?'ロイター公式 ↗':'順位の出典 ↗';
 filters.forEach((b,n)=>b.setAttribute('aria-pressed',filter===n));
 clearTimeout(timer);let id=++seq,i=active,key=keys[i],list=$('#list'),btn=$('#reload');
 $('#date').textContent=new Date().toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'full'});
 $('h1').textContent=labels[i];document.querySelectorAll('nav button').forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',j===i)});
-$('#direct').href=links[i];$('#direct').textContent=(i===8?'Yahoo!ファイナンス':i===6?'tenki.jp':i===7?'Yahoo!路線情報':'Yahoo!ニュース')+' で開く ↗';
+$('#direct').href=links[i];$('#direct').textContent=(i===9?'ロイター':i===8?'Yahoo!ファイナンス':i===6?'tenki.jp':i===7?'Yahoo!路線情報':'Yahoo!ニュース')+' で開く ↗';
 btn.disabled=true;$('.meta').textContent='更新中…';if(list.dataset.key!==key)list.innerHTML='<div class=empty>読み込み中…</div>';list.dataset.key=key;
 let data;try{let r=await fetch('./'+key+'.json'+(force?'?v='+Date.now():''),{signal:AbortSignal.timeout(15000)});data=await r.json()}catch{}
 if(meters)await meters;
@@ -373,18 +429,20 @@ if(data?.at&&Date.now()-data.at>2700000)data.stale=true; if(!data?.rows?.length)
 list.replaceChildren();$('.meta').textContent=data.at?(data.stale?'前回取得　':'')+data.source+'　/　'+fmt(data.at)+' JST':'取得できませんでした';
 if(i===8){drawFunds(data.rows||[["93311164","キャピタル 世界株式ファンド（DC年金つみたて専用）"],["47316169","グローバル・ハイクオリティ成長株式ファンド（為替ヘッジなし）"],["47318233","たわらノーロード S&P500"],["4731815C","たわらノーロード 日経225"]].map(([code,title])=>({code,title,points:[]})),list)}else if(!data.at){list.innerHTML='<div class=empty>配信元からデータを取得できませんでした。<a target="_blank" rel="noopener">配信元で確認する ↗</a></div>';list.querySelector('a').href=links[i]}
 else {
-const visible=data.rows.filter(r=>i!==4||!filter||(filter===1?!names.includes(r.source):r.source===names[filter-2]));
+const visible=chooseRows(data,i);showOrder(data,i,visible);
 if(!visible.length)list.innerHTML='<div class=empty>見出しを取得できませんでした。上のリンクから配信元をご覧ください。</div>';
-visible.forEach((r,n)=>{let a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener';a.className='row';a.innerHTML='<b>'+String(n+1).padStart(2,'0')+'</b><div><span></span><div class=source></div></div><i>↗</i>';if(i<6&&r.image){
+visible.forEach((r,n)=>{let a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener';a.className='row';a.innerHTML='<b>'+String(n+1).padStart(2,'0')+'</b><div><span></span><div class=source></div></div><i>↗</i>';if((i<6||i===9)&&r.image){
  const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.loading=n<4?'eager':'lazy';img.decoding='async';
  img.onerror=()=>img.remove();img.src=r.image;a.prepend(img)
 }
-a.querySelector('span').textContent=r.title;a.querySelector('.source').textContent=[r.source,r.time&&fmt(r.time).slice(0,-3)].filter(Boolean).join('　');if(i===4&&r.intro){
+if(r.rank){a.classList.add('ranked');if(r.rank<=3)a.classList.add('podium');a.querySelector('b').textContent=r.rank}
+else if(i===9||i<6){a.querySelector('b').remove();if(visible[n-1]?.rank)list.insertAdjacentHTML('beforeend','<div class=groupLabel>'+(i===9?'ロイターの新着記事':'モータースポーツの新着記事')+'</div>')}
+a.querySelector('span').textContent=r.title;a.querySelector('.source').textContent=[r.source,r.rank&&r.section+' 第'+r.rank+'位',r.date,r.time&&fmt(r.time).slice(0,-3)].filter(Boolean).join('　');if(i===4&&r.intro){
  const p=document.createElement('p');p.className='intro';p.textContent=r.intro;
  const by=a.querySelector('.source');by.before(p);
  const label=document.createElement('small');label.className='external';label.textContent='配信元で全文を読む ↗';by.append(label);a.querySelector('i').remove()
 }
-if(i<6)a.addEventListener('click',()=>{$('#backHome').hidden=false})
+if(i<6||i===9)a.addEventListener('click',()=>{$('#backHome').hidden=false})
 list.append(a)});}
 timer=setTimeout(()=>load(),180000)}
 $('#backHome').onclick=()=>{if(active===0)route()};
@@ -433,11 +491,17 @@ paint()`
 await buildShield()
 
 await fs.writeFile('public/index.html',page)
+const feeds=await rankings()
 for(const [i,key] of keys.entries()){
  let data
  try{
- const v=i===8?await fundData():i===4?await sports():i<6?await news(i,false,true).catch(()=>news(i,true,true)):await region(i,true)
+ const v=i===9?{rows:feeds.latest,source:'ロイター（Yahoo!ニュース配信）'}:i===8?await fundData():i===4?await sports():i<6?await news(i,false,true).catch(()=>news(i,true,true)):await region(i,true)
  data={...v,at:Date.now()}
+ if(i<6||i===9){
+  data.ranked=i===9?feeds.ranked:feeds.lists[i].slice(0,20)
+  data.section=rankNames[i]
+  if(!data.rows.length)data.rows=data.ranked
+ }
  if(i<6)await images(data.rows,key)
  if(i===4)for(const m of motorSources)console.log('Intro',m.name,data.rows.filter(r=>r.source===m.name&&r.intro).length)
  }catch(e){console.warn(key,e.message||'No rows');data={rows:[]}}
