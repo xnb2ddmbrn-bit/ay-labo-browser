@@ -118,6 +118,26 @@ jobs:
               await page.waitForSelector('#reload:enabled');
               await page.locator('.row').first().waitFor();
               console.log('Reload OK');
+              for(const width of [390,1280]){
+                await page.setViewportSize({width,height:800});
+                await page.getByRole('button',{name:/ロイター/}).click();
+                await page.waitForSelector('#list[data-key="reuters"] .row');
+                const articles=page.locator('#list .row');
+                assert.ok((await articles.locator('.source').allTextContents()).every(t=>/ロイター|Reuters/i.test(t)));
+                assert.equal(await page.locator('#ordering a').getAttribute('href'),'https://www.reuters.com/jp/');
+                console.log('Reuters',width,await articles.count(),await page.locator('#orderNote').innerText(),await articles.first().innerText());
+                assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+                await page.click('#ordering button:nth-child(2)');
+                await page.waitForSelector('#reload:enabled');
+                assert.equal(await page.locator('.ranked').count(),0);
+                await page.getByRole('button',{name:/主要ニュース/}).click();
+                await page.waitForSelector('#list[data-key="top-picks"] .row');
+                await page.click('#ordering button:first-child');
+                await page.waitForSelector('#reload:enabled');
+                const ranks=(await page.locator('.ranked b').allTextContents()).map(Number);
+                assert.ok(ranks.length>0 && ranks.every((n,i)=>n===i+1));
+                console.log('Rank display OK',width,ranks.length,await articles.first().innerText());
+              }
             }finally{await browser.close()}
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
