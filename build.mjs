@@ -1,7 +1,7 @@
-const keys=['top-picks','domestic','world','business','sports','it','weather','train','nisa'];
-const labels=['主要ニュース','国内','海外','経済','スポーツ','IT','逗子市の天気','横須賀線','NISA'];
+const keys=['top-picks','domestic','world','business','sports','it','weather','train','nisa','columns'];
+const labels=['主要ニュース','国内','海外','経済','スポーツ','IT','逗子市の天気','横須賀線','NISA','コラム'];
 const weather='https://tenki.jp/forecast/3/17/4610/14208/', train='https://transit.yahoo.co.jp/diainfo/29/0';
-const site=i=>i===8?'https://finance.yahoo.co.jp/funds/':i===6?weather:i===7?train:'https://news.yahoo.co.jp/'+(i?'categories/'+keys[i]:'');
+const site=i=>i===9?"https://b.hatena.ne.jp/":i===8?'https://finance.yahoo.co.jp/funds/':i===6?weather:i===7?train:'https://news.yahoo.co.jp/'+(i?'categories/'+keys[i]:'');
 function clean(s=''){return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|amp|lt|gt|quot|#39);/g,m=>({'&nbsp;':' ','&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m])).replace(/\s+/g,' ').trim()}
 async function get(url,fresh){
  const res=await fetch(url,{signal:AbortSignal.timeout(6000),headers:fresh?{'Cache-Control':'no-cache'}:{}});
@@ -259,12 +259,9 @@ const columnFeeds=[
  [1,'ナゾロジー','https://nazology.kusuguru.co.jp/feed'],
  [1,'GIGAZINE','https://gigazine.net/news/rss_2.0/'],
  [2,'STUDY HACKER','https://studyhacker.net/feed'],
- [2,'ライフハッカー・ジャパン','https://www.lifehacker.jp/feed/index.xml'],
  [3,'メシ通','https://www.hotpepper.jp/mesitsu/feed'],
- [3,'えん食べ','https://entabe.jp/rss'],
  [4,'ベストカーWeb','https://bestcarweb.jp/feed'],
  [4,'くるまのニュース','https://kuruma-news.jp/feed'],
- [5,'デイリーポータルZ','https://dailyportalz.jp/feed/atom'],
  [5,'オモコロ','https://omocoro.jp/feed/'],
  [5,'ロケットニュース24','https://rocketnews24.com/feed/']
 ]
@@ -283,7 +280,6 @@ async function readColumns([genre,source,feed]){
   if(/心理|メンタル|人間関係|自己肯定|脳科学|ストレス|生き方|幸福感/.test(title))topic=2
   else if(/グルメ|ラーメン|レシピ|カレー|寿司|定食|食べて|食べ比べ|ビール|スイーツ|コンビニ/.test(title))topic=3
   else if(source==='GIGAZINE'&&!/研究|科学|宇宙|なぜ|地球|発見|歴史|実験|動物|生物/.test(title))continue
-  else if(source==='ライフハッカー・ジャパン'&&!/人生|思考|心|人間|習慣|悩|睡眠|仕事|勉強|時間術/.test(title))continue
   const url=u.href
   rows.push({genre:topic,source,title,url,time,image:rssImage(item,url)})
   if(rows.length>=8)break
@@ -539,6 +535,11 @@ body:before{
  box-shadow:inset 0 0 64px var(--edgeShade)
 }
 @media(forced-colors:active){body:before{display:none}}
+#topics button{min-height:38px;padding:8px 12px}
+#topics button[aria-pressed=false]:hover{background:var(--hover);border-color:var(--mint)}
+#list[data-key=columns] .source{gap:4px 9px}
+#list[data-key=columns] .row>div{min-width:0}
+@media(max-width:520px){#topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#topics button{padding:8px 3px;font-size:12px}}
 </style><a id=backHome href="#top-picks" hidden>⌂ AY ホーム</a><div aria-hidden="true" id="sky"></div><header><a href="#top-picks" class=brand title="ホーム"><i>AY</i> LABO <small>BROWSER</small></a><div class=tools><span id=skyNote></span><span id=date></span><button id=shieldOpen><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6"/></svg>広告対策</button><button id=theme></button></div></header><div id=strip><svg id="coast" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
 <defs>
 <linearGradient id="water" x2="0" y2="1"><stop stop-color="var(--water)"/><stop offset="1" stop-color="#062d52"/></linearGradient>
@@ -558,14 +559,15 @@ body:before{
 <div class="now"><div class="place">逗子市 <span id="period">天気予報</span></div>
 <div class="reading"><div id="emblem" aria-hidden="true"></div><strong id="degrees"></strong><span class=value>取得中…</span></div>
 <div class="facts"><small class=summary></small><strong id="chance"></strong></div></div>
-<div id="outlook"></div><span class="stamp"></span></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・NISA・天気・運行情報を再読み込み" aria-label="記事・NISA・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.14.2</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
+<div id="outlook"></div><span class="stamp"></span></a><a class=meter href="#train" id="meter7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1"/></svg><div class=info><small>横須賀線　<span class=stamp></span></small><div class=sub><span class=value>取得中…</span><small class=summary></small></div></div></a><button id=topReload title="記事・NISA・天気・運行情報を再読み込み" aria-label="記事・NISA・天気・運行情報を再読み込み"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg></button></div></div><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div class=filters id=topics role=group aria-label="コラムのジャンル" hidden>${genres.map(g=>'<button>'+g+'</button>').join('')}</div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.15.0</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
 const $=s=>document.querySelector(s),keys=${JSON.stringify(keys)},labels=${JSON.stringify(labels)},links=${JSON.stringify(keys.map((_,i)=>site(i)))};
 const paths=['M3 4h18v16H3zM6 8h5v5H6zM14 8h4m-4 4h4M6 16h12','M3 10l9-7 9 7v10H3zM10 20v-7h4v7','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18','M3 4v16h18M6 15l5-6 4 3 6-8M16 4h5v5','M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6M12 14v6m-5 1h10','M3 4h18v13H3zM12 17v4m-5 0h10','M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8','M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1'];
 let active=0,seq=0,timer,light=localStorage.mode==='light',saved={};
 function paint(){document.body.classList.toggle('light',light);$('#theme').textContent=light?'☾ ダーク':'☀ ライト'}
 paint();$('#theme').onclick=()=>{light=!light;paint();localStorage.mode=light?'light':'dark'};
 paths.push('M3 3v18h18M6 15l5-5 4 3 6-8M16 5h5v5');
-labels.forEach((name,i)=>{if(i===0||i===6||i===8)$('nav').insertAdjacentHTML('beforeend','<h3>'+(i===8?'投資':i?'地域情報':'ニュース')+'</h3>');let b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>'+name;b.onclick=()=>{if(active===i)load(true);else location.hash=keys[i]};$('nav').append(b)});
+paths.push('M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14')
+;[0,1,2,3,4,5,9,6,7,8].forEach(i=>{const name=labels[i];if(i===0||i===6||i===8)$('nav').insertAdjacentHTML('beforeend','<h3>'+(i===8?'投資':i?'地域情報':'ニュース')+'</h3>');let b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>'+name;b.dataset.index=i;b.onclick=()=>{if(active===i)load(true);else location.hash=keys[i]};$('nav').append(b)});
 const fmt=t=>new Date(t).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 
 $('#shieldOpen').onclick=()=>$('#shield').showModal();
@@ -651,7 +653,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMet
 
 let filter=0;
 const names=${JSON.stringify(motorSources.map(s=>s.name))};
-const filters=[...document.querySelectorAll('.filters button')];
+const filters=[...document.querySelectorAll('#motors .filters button')];
 filters.forEach((b,n)=>b.onclick=()=>{filter=n;load()});
 function drawFunds(rows,list){
  const yen=n=>n.toLocaleString('ja-JP')+'円',short=d=>d.slice(5).replace('-','/')
@@ -688,9 +690,22 @@ function drawFunds(rows,list){
  list.insertAdjacentHTML('beforeend','<p class=fundNote>つみたて ・ 分配金再投資コース<br>グラフは公表基準価額の推移です。前日比は前営業日との比較で、分配金再投資後の個人の損益は含みません。グラフをなぞると日別の値を確認できます。</p>')
 }
 let popular=true
+const topics=${JSON.stringify(genres)}
+let topic=0,hot=true
+const chips=Array.from(document.querySelectorAll('#topics button'))
+function columnRows(rows){
+ const items=rows.filter(r=>!topic||r.genre===topic)
+ if(hot)items.sort((a,b)=>(b.bookmarks||0)-(a.bookmarks||0)||b.time-a.time)
+ const hasCounts=items.some(r=>r.bookmarks>0)
+ const label=!hot?'公開日時の新しい順':hasCounts?'はてなブックマーク数の多い順 ・ 同数と未取得は新着順':'ブックマーク数が未取得または全件0のため新着順'
+ $('#orderNote').textContent=items.length+'件　'+label
+ return items
+}
+chips.forEach((b,n)=>b.onclick=()=>{topic=n;load(false,true)})
 const orderButtons=[...document.querySelectorAll('#ordering button')]
-orderButtons.forEach((b,n)=>b.onclick=()=>{popular=n===0;load()})
+orderButtons.forEach((b,n)=>b.onclick=()=>{if(active===9){hot=n===0;load(false,true)}else{popular=n===0;load()}})
 function chooseRows(data,i){
+ if(i===9)return columnRows(data.rows)
  const ranks=data.ranked||[], useRank=popular&&(i!==4||filter<2)
  const relevant=data.rows.filter(r=>i!==4||!filter||(filter===1?!names.includes(r.source):r.source===names[filter-2]))
  if(!useRank)return relevant
@@ -708,21 +723,30 @@ function showOrder(data,i,visible){
  orderButtons.forEach((b,n)=>b.setAttribute('aria-pressed',n===0?popular&&!disabled:!popular||disabled))
  note.textContent=disabled?'配信元の新着順で表示':!popular?'新着記事':!ranked?'ランキング未取得のため新着を表示':'Yahoo!ニュース アクセスランキング ・ '+data.section
 }
-async function load(force=false){
+async function load(force=false,local=false){
 const meters=force?refreshMeters(true):null;
 $('#topReload').disabled=true;
 $('#motors').hidden=active!==4;
-$('#ordering').hidden=active>=6;
+const columnsActive=active===9
+$('#ordering').hidden=active>=6&&!columnsActive;
+$('#topics').hidden=!columnsActive
+chips.forEach((b,n)=>b.setAttribute('aria-pressed',topic===n))
+orderButtons.forEach((b,n)=>{
+ b.textContent=(columnsActive?(n?'🕐 ':'🔥 '):'')+(n?'新着順':'人気順')
+ b.disabled=false
+ b.setAttribute('aria-pressed',n===0?(columnsActive?hot:popular):!(columnsActive?hot:popular))
+})
+$('#ordering a').hidden=columnsActive;
 $('#orderNote').textContent='';
 $('#ordering a').href=${JSON.stringify(rankURLs)}[active]||links[active];
 $('#ordering a').textContent='順位の出典 ↗';
 filters.forEach((b,n)=>b.setAttribute('aria-pressed',filter===n));
 clearTimeout(timer);let id=++seq,i=active,key=keys[i],list=$('#list'),btn=$('#reload');
 $('#date').textContent=new Date().toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'full'});
-$('h1').textContent=labels[i];document.querySelectorAll('nav button').forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',j===i)});
-$('#direct').href=links[i];$('#direct').textContent=(i===8?'Yahoo!ファイナンス':i===6?'tenki.jp':i===7?'Yahoo!路線情報':'Yahoo!ニュース')+' で開く ↗';
+$('h1').textContent=labels[i];document.querySelectorAll('nav button').forEach(b=>{const j=Number(b.dataset.index);b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',j===i)});
+$('#direct').href=links[i];$('#direct').textContent=(i===9?'はてなブックマーク':i===8?'Yahoo!ファイナンス':i===6?'tenki.jp':i===7?'Yahoo!路線情報':'Yahoo!ニュース')+' で開く ↗';
 btn.disabled=true;$('.meta').textContent='更新中…';if(list.dataset.key!==key)list.innerHTML='<div class=empty>読み込み中…</div>';list.dataset.key=key;
-let data;try{let r=await fetch('./'+key+'.json'+(force?'?v='+Date.now():''),{signal:AbortSignal.timeout(15000)});data=await r.json()}catch{}
+let data=local?saved[key]:null;if(!data)try{let r=await fetch('./'+key+'.json'+(force?'?v='+Date.now():''),{signal:AbortSignal.timeout(15000)});data=await r.json()}catch{}
 if(meters)await meters;
 if(id!==seq)return;btn.disabled=false;$('#topReload').disabled=false;
 if(data?.at&&Date.now()-data.at>2700000)data.stale=true; if(!data?.rows?.length)data={...saved[key],stale:true};else saved[key]=data;
@@ -730,21 +754,25 @@ list.replaceChildren();$('.meta').textContent=data.at?(data.stale?'前回取得�
 if(i===8){drawFunds(data.rows||[["93311164","キャピタル 世界株式ファンド（DC年金つみたて専用）"],["47316169","グローバル・ハイクオリティ成長株式ファンド（為替ヘッジなし）"],["47318233","たわらノーロード S&P500"],["4731815C","たわらノーロード 日経225"]].map(([code,title])=>({code,title,points:[]})),list)}else if(!data.at){list.innerHTML='<div class=empty>配信元からデータを取得できませんでした。<a target="_blank" rel="noopener">配信元で確認する ↗</a></div>';list.querySelector('a').href=links[i]}
 else {
 const visible=chooseRows(data,i);showOrder(data,i,visible);
-if(!visible.length)list.innerHTML='<div class=empty>見出しを取得できませんでした。上のリンクから配信元をご覧ください。</div>';
-visible.forEach((r,n)=>{let a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener';a.className='row';a.innerHTML='<b>'+String(n+1).padStart(2,'0')+'</b><div><span></span><div class=source></div></div><i>↗</i>';if(i<6&&r.image){
+if(!visible.length)list.innerHTML=i===9?'<div class=empty>このジャンルのコラムは現在ありません。別のジャンルを選んでください。</div>':'<div class=empty>見出しを取得できませんでした。上のリンクから配信元をご覧ください。</div>';
+visible.forEach((r,n)=>{let a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener';a.className='row';a.innerHTML='<b>'+String(n+1).padStart(2,'0')+'</b><div><span></span><div class=source></div></div><i>↗</i>';if((i<6||i===9)&&r.image){
  const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.loading=n<4?'eager':'lazy';img.decoding='async';
  img.onerror=()=>img.remove();img.src=r.image;a.prepend(img)
 }
 if(r.rank){a.classList.add('ranked');if(r.rank<=3)a.classList.add('podium');a.querySelector('b').textContent=r.rank}
-else if(i<6){a.querySelector('b').remove();if(visible[n-1]?.rank)list.insertAdjacentHTML('beforeend','<div class=groupLabel>新着ニュース</div>')}
+else if(i<6||i===9){a.querySelector('b').remove();if(visible[n-1]?.rank)list.insertAdjacentHTML('beforeend','<div class=groupLabel>新着ニュース</div>')}
 a.querySelector('span').textContent=r.title
 const byline=a.querySelector('.source')
-if(i<6){
+if(i<6||i===9){
  const publisher=document.createElement('small')
  publisher.className='publisher'
  publisher.style.fontSize='inherit'
  publisher.textContent=r.source||(r.url.startsWith('https://news.yahoo.co.jp/')?'Yahoo!ニュース':data.source)
  byline.append(publisher)
+ if(i===9){
+  const tag=document.createElement('span');tag.textContent=topics[r.genre];byline.append(tag)
+  if(r.bookmarks>0){const count=document.createElement('strong');count.textContent=r.bookmarks+' ブックマーク';byline.append(count)}
+ }
  const stamp=[r.rank&&r.section+' 第'+r.rank+'位',r.date||(r.time&&fmt(r.time).slice(0,-3))].filter(Boolean).join('　')
  if(stamp)byline.append(document.createTextNode(stamp))
 }else byline.textContent=r.source||''
@@ -753,7 +781,7 @@ if(i===4&&r.intro){
  const by=a.querySelector('.source');by.before(p);
  const label=document.createElement('small');label.className='external';label.textContent='配信元で全文を読む ↗';by.append(label);a.querySelector('i').remove()
 }
-if(i<6)a.addEventListener('click',()=>{$('#backHome').hidden=false})
+if(i<6||i===9)a.addEventListener('click',()=>{$('#backHome').hidden=false})
 list.append(a)});}
 timer=setTimeout(()=>load(),180000)}
 $('#backHome').onclick=()=>{if(active===0)route()};
@@ -807,7 +835,7 @@ const feeds=await rankings()
 for(const [i,key] of keys.entries()){
  let data
  try{
- const v=i===8?await fundData():i===4?await sports():i<6?await news(i,false,true).catch(()=>news(i,true,true)):await region(i,true)
+ const v=i===9?await columns:i===8?await fundData():i===4?await sports():i<6?await news(i,false,true).catch(()=>news(i,true,true)):await region(i,true)
  data={...v,at:Date.now()}
  if(i<6){
   mergeNews(data,i,feeds)
@@ -820,4 +848,3 @@ for(const [i,key] of keys.entries()){
  await fs.writeFile('public/'+key+'.json',JSON.stringify(data))
 }
 
-await fs.writeFile('public/columns.json',JSON.stringify({...await columns,at:Date.now()}))
