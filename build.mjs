@@ -1,3 +1,18 @@
+async function inspectFeeds(){
+ await Promise.all(['https://www.reuters.com/jp/','https://jp.reuters.com/','https://news.yahoo.co.jp/media/reut','https://news.yahoo.co.jp/rss/media/reut/all.xml','https://news.yahoo.co.jp/ranking/access/news','https://news.yahoo.co.jp/ranking/access/world','https://news.yahoo.co.jp/ranking/access/business','https://news.yahoo.co.jp/ranking/access/domestic','https://news.yahoo.co.jp/ranking/access/sports','https://news.yahoo.co.jp/ranking/access/it'].map(async url=>{
+ try{
+ const r=await fetch(url,{signal:AbortSignal.timeout(8000)}),html=await r.text(),body=html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'')
+ console.log('FeedTest',url,r.status,r.url,html.length,clean(body).slice(0,120),clean(body).match(/.{0,8}(ランキング|読まれて|人気記事).{0,45}/g)?.slice(0,6)?.join('|'))
+ if(url.endsWith('/news')||url.endsWith('/reut')||url.includes('reuters.com')){
+ const idx=body.search(/アクセスランキング|よく読まれ|最も読まれ|人気記事/)
+ console.log('FeedHTML',url,body.slice(Math.max(0,idx-100),idx+1600).replace(/\s+/g,' '))
+ const link=body.indexOf('href="https://news.yahoo.co.jp/articles/')
+ if(link>0)console.log('FeedLink',url,body.slice(link-100,link+1250))
+ }
+ }catch(e){console.log('FeedTest',url,e.message)}
+ }))
+}
+await inspectFeeds()
 const keys=['top-picks','domestic','world','business','sports','it','weather','train','nisa'];
 const labels=['主要ニュース','国内','海外','経済','スポーツ','IT','逗子市の天気','横須賀線','NISA'];
 const weather='https://tenki.jp/forecast/3/17/4610/14208/', train='https://transit.yahoo.co.jp/diainfo/29/0';
