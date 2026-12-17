@@ -626,7 +626,7 @@ nav h3:nth-of-type(2),nav button[data-index="6"],nav button[data-index="7"]{orde
 </details><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div class=filters id=topics role=group aria-label="コラムのジャンル" hidden>${genres.map(g=>'<button>'+g+'</button>').join('')}</div><div id=list></div><div class=foot><span>AY LABO　/　WEB β 0.16.0</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。閲覧内容は保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
 const $=s=>document.querySelector(s),keys=${JSON.stringify(keys)},labels=${JSON.stringify(labels)},links=${JSON.stringify(keys.map((_,i)=>site(i)))};
 const paths=['M3 4h18v16H3zM6 8h5v5H6zM14 8h4m-4 4h4M6 16h12','M3 10l9-7 9 7v10H3zM10 20v-7h4v7','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18','M3 4v16h18M6 15l5-6 4 3 6-8M16 4h5v5','M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6M12 14v6m-5 1h10','M3 4h18v13H3zM12 17v4m-5 0h10','M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8','M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1'];
-let active=0,seq=0,timer,light=localStorage.mode==='light',saved={};
+let active=0,seq=0,light=localStorage.mode==='light',saved={};
 function paint(){document.body.classList.toggle('light',light);$('#theme').textContent=light?'☾ ダーク':'☀ ライト'}
 paint();$('#theme').onclick=()=>{light=!light;paint();localStorage.mode=light?'light':'dark'};
 paths.push('M3 3v18h18M6 15l5-5 4 3 6-8M16 5h5v5');
@@ -712,8 +712,37 @@ async function refreshMeters(force=false){
   }
  }))
 }
-refreshMeters();setInterval(()=>refreshMeters(),180000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMeters()});
+async function checkLatest(){
+ if(document.hidden)return;
+ refreshMeters(true);
+ const id=seq,key=keys[active];
+ if($('#reload').disabled)return;
+ try{
+  const res=await fetch('./'+key+'.json?v='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)});
+  if(!res.ok)return;
+  const next=await res.json();
+  if(id!==seq||document.hidden)return;
+  const prev=saved[key];
+  if(!next?.rows?.length||!next.at||next.at<(prev?.at||0)){
+   if(prev?.at)$('.meta').textContent='前回取得　'+prev.source+'　/　'+fmt(prev.at)+' JST';
+   return;
+  }
+  if(next.at===prev?.at&&!prev.stale&&Date.now()-next.at<=2700000){
+   $('.meta').textContent=prev.source+'　/　'+fmt(prev.at)+' JST';
+   return;
+  }
+  saved[key]=next;
+  await load(false,true);
+ }catch{
+  const prev=saved[key];
+  if(id===seq&&prev?.at)$('.meta').textContent='前回取得　'+prev.source+'　/　'+fmt(prev.at)+' JST';
+ }
+}
+refreshMeters(true);
+setInterval(checkLatest,60000);
+document.addEventListener('visibilitychange',checkLatest);
+window.addEventListener('online',checkLatest);
+window.addEventListener('pageshow',e=>{if(e.persisted)checkLatest()});
 
 let filter=0;
 const names=${JSON.stringify(motorSources.map(s=>s.name))};
@@ -805,12 +834,12 @@ $('#orderNote').textContent='';
 $('#ordering a').href=${JSON.stringify(rankURLs)}[active]||links[active];
 $('#ordering a').textContent='順位の出典 ↗';
 filters.forEach((b,n)=>b.setAttribute('aria-pressed',filter===n));
-clearTimeout(timer);let id=++seq,i=active,key=keys[i],list=$('#list'),btn=$('#reload');
+let id=++seq,i=active,key=keys[i],list=$('#list'),btn=$('#reload');
 $('#date').textContent=new Date().toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'full'});
 $('h1').textContent=labels[i];document.querySelectorAll('nav button').forEach(b=>{const j=Number(b.dataset.index);b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',j===i)});
 $('#direct').href=links[i];$('#direct').textContent=(i===9?'はてなブックマーク':i===8?'Yahoo!ファイナンス':i===6?'tenki.jp':i===7?'Yahoo!路線情報':'Yahoo!ニュース')+' で開く ↗';
 btn.disabled=true;$('.meta').textContent='更新中…';if(list.dataset.key!==key)list.innerHTML='<div class=empty>読み込み中…</div>';list.dataset.key=key;
-let data=local?saved[key]:null;if(!data)try{let r=await fetch('./'+key+'.json'+(force?'?v='+Date.now():''),{signal:AbortSignal.timeout(15000)});data=await r.json()}catch{}
+let data=local?saved[key]:null;if(!data)try{let r=await fetch('./'+key+'.json?v='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)});data=await r.json()}catch{}
 if(meters)await meters;
 if(id!==seq)return;btn.disabled=false;$('#topReload').disabled=false;
 if(data?.at&&Date.now()-data.at>2700000)data.stale=true; if(!data?.rows?.length)data={...saved[key],stale:true};else saved[key]=data;
@@ -847,7 +876,7 @@ if(i===4&&r.intro){
 }
 if(i<6||i===9)a.addEventListener('click',()=>{$('#backHome').hidden=false})
 list.append(a)});}
-timer=setTimeout(()=>load(),180000)}
+}
 $('#backHome').onclick=()=>{if(active===0)route()};
 function route(){if(location.hash==='#reuters')history.replaceState(null,'','#top-picks');$('#backHome').hidden=true;window.scrollTo(0,0);active=Math.max(0,keys.indexOf(location.hash.slice(1)));load();$('nav .on').scrollIntoView({block:'nearest',inline:'nearest'})}
 window.onhashchange=route;$('#topReload').onclick=$('#reload').onclick=()=>load(true);window.onkeydown=e=>{if(e.key==='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='r')){e.preventDefault();load(true)}};route()
