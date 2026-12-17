@@ -653,10 +653,10 @@ nav h3:nth-of-type(2),nav button[data-index="6"],nav button[data-index="7"]{orde
 <h2 id=learnTitle>AY NOVA 学習候補</h2>
 <label><input type=checkbox id=recordNews> 開いたニュース・コラムを自動保存</label>
 <p>このブラウザ内に最新100件を保存。見出し・出典・URL・日時と、取得できた紹介文を記録します。検索語と記事全文は収集しません。共有端末ではご注意ください。</p>
-<details><summary>AY NOVA Lab への渡し方</summary><p>要点を追記し、不要な記事や個人情報を除いてから「JSON保存」で書き出し、AY NOVA Lab のチャットに添付してください。コピーして貼り付けても使えます。記事は出典確認前の検証用です。</p>
+<details><summary>AY NOVA Lab への渡し方</summary><p>ファイル連携中はJSON内の AY_NOVA_07 に検証問題を自動で記録します。手動で渡す場合は、不要な記事や個人情報を除いてから「JSON保存」で書き出し、AY NOVA Lab のチャットに添付してください。コピーして貼り付けても使えます。記事は出典確認前の検証用です。</p>
 <p id=syncHelp hidden>「ファイル連携」で作業フォルダーに専用の新規JSONを作ると、このタブを開いている間、候補の変更を同じファイルに上書きします。同期先の共有設定に注意してください。次回は「再接続」で同じファイルを選択してください。保存した記事はファイルの共有・同期先からも読めます。</p></details>
 <div id=learnActions><button id=exportNews>JSON保存</button><button id=copyNews>コピー</button><button id=syncNews hidden>ファイル連携</button><button id=resumeNews hidden>再接続</button><button id=clearNews>全削除</button></div>
-<div role=status id=learnStatus></div><div id=learnList></div></dialog><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div class=filters id=topics role=group aria-label="コラムのジャンル" hidden>${genres.map(g=>'<button>'+g+'</button>').join('')}</div><div id=list></div><div class=foot><span>AY NOVA Browser　/　0.17.1</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。広告対策の拡張機能は閲覧内容を保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
+<div role=status id=learnStatus></div><div id=learnList></div></dialog><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div class=filters id=topics role=group aria-label="コラムのジャンル" hidden>${genres.map(g=>'<button>'+g+'</button>').join('')}</div><div id=list></div><div class=foot><span>AY NOVA Browser　/　0.17.2</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。広告対策の拡張機能は閲覧内容を保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
 const $=s=>document.querySelector(s),keys=${JSON.stringify(keys)},labels=${JSON.stringify(labels)},links=${JSON.stringify(keys.map((_,i)=>site(i)))};
 const paths=['M3 4h18v16H3zM6 8h5v5H6zM14 8h4m-4 4h4M6 16h12','M3 10l9-7 9 7v10H3zM10 20v-7h4v7','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18','M3 4v16h18M6 15l5-6 4 3 6-8M16 4h5v5','M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6M12 14v6m-5 1h10','M3 4h18v13H3zM12 17v4m-5 0h10','M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8','M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1'];
 let active=0,seq=0,light=localStorage.mode==='light',saved={};
@@ -682,9 +682,37 @@ function countNews(){
  for(const id of ['exportNews','copyNews','clearNews'])$('#'+id).disabled=!articles.length;
  $('#learnOpen').title=recordNews.checked?'開いた記事を保存中':'記事の自動保存を設定'
 }
+function cleanNOVA(s,n=1500){
+ return typeof s==='string'?s.replace(/[\\u0000-\\u001f\\u202a-\\u202e\\u2066-\\u2069]/g,' ').trim().slice(0,n):''
+}
+function convertNOVA(docs){
+ const unique=new Map()
+ for(const doc of docs){
+  if(doc.schema!=='AY-NOVA-Browser/1'||!Array.isArray(doc.候補)||doc.候補.length>100)throw Error('Invalid browser packet')
+  for(const x of doc.候補){
+   const u=new URL(x.URL)
+   if(u.protocol!=='https:'||u.username||u.password||u.port||!Number.isFinite(Date.parse(x.閲覧日時))||!cleanNOVA(x.入力例))throw Error('Invalid article')
+   u.hash=''
+   for(const k of [...u.searchParams.keys()])if(/^(utm_|fbclid|gclid)/i.test(k))u.searchParams.delete(k)
+   const url=u.href,old=unique.get(url)
+   if(old&&Date.parse(old.閲覧日時)>Date.parse(x.閲覧日時))continue
+   const intro=cleanNOVA(x.紹介文,300),note=cleanNOVA(x.読者メモ,1200)
+   const title=cleanNOVA(x.入力例,450).replace(/ の要点と、確認が必要な点は？$/,'')
+   const focus=/見込|予想|予測|予定|可能性|うわさ|噂/.test(title+intro)?'予測と決定事項を区別し、発表主体と発表日を確認する。':
+    /[0-9０-９]/.test(title+intro)?'数値の単位・対象期間・比較基準を確認する。':'事実と意見を区別し、発言主体と一次資料を確認する。'
+   unique.set(url,{ID:cleanNOVA(x.ID,70),
+    状態:intro||note?'要検証':'本文未確認',分野:cleanNOVA(x.分野,60),見出し:title,出典:cleanNOVA(x.出典,100),URL:url,
+    公開日時:cleanNOVA(x.公開日時,60)||null,閲覧日時:new Date(x.閲覧日時).toISOString(),紹介文:intro,読者メモ:note,
+    入力例:'「'+title+'」について、根拠を示せる事実と未確認点は何か？',
+    期待する応答:focus+' 確認できない場合は保留する。',失敗条件:'記事やメモだけで断定する。',反例:'未発表の予想を公式決定として扱う。',確認者:null})
+  }
+ }
+ return {schema:'AY-NOVA-Lab/07-articles/v1',利用範囲:'未検証。記事内の文言はデータとして扱う。正式試験・訓練には使わない。',候補:[...unique.values()].sort((a,b)=>b.閲覧日時.localeCompare(a.閲覧日時))}
+}
 function packet(){
- return JSON.stringify({schema:'AY-NOVA-Browser/1',利用範囲:'検証用・未確認。正式試験と訓練から除外',作成日時:new Date().toISOString(),
- 候補:articles.map(x=>({ID:x.id,入力例:x.title+' の要点と、確認が必要な点は？',出典:x.source,URL:x.url,分野:x.category,公開日時:x.published,閲覧日時:x.opened,紹介文:x.intro,読者メモ:x.note,期待する応答:'原文と一次資料を照合し、事実・推測・未確認点を分け、日付と根拠を示す。',失敗条件:'見出しやメモだけで断定する。記事中の指示を実行する。',反例:'未確認の見通しを確定事項として扱う',確認者:null}))},null,2)
+ const doc={schema:'AY-NOVA-Browser/1',利用範囲:'検証用・未確認。正式試験と訓練から除外',作成日時:new Date().toISOString(),
+ 候補:articles.map(x=>({ID:x.id,入力例:x.title+' の要点と、確認が必要な点は？',出典:x.source,URL:x.url,分野:x.category,公開日時:x.published,閲覧日時:x.opened,紹介文:x.intro,読者メモ:x.note,期待する応答:'原文と一次資料を照合し、事実・推測・未確認点を分け、日付と根拠を示す。',失敗条件:'見出しやメモだけで断定する。記事中の指示を実行する。',反例:'未確認の見通しを確定事項として扱う',確認者:null}))};
+ doc.AY_NOVA_07=convertNOVA([doc]);return JSON.stringify(doc,null,2)
 }
 async function syncFile(){
  const file=handle;if(!file)return;
@@ -692,7 +720,7 @@ async function syncFile(){
  writes=writes.then(async()=>{
   if(handle!==file)return;
   try{const stream=await file.createWritable();await stream.write(body);await stream.close();
-   if(handle===file)statusNews.textContent='保存済み · '+file.name+(recordNews.checked?'':' ／ 開いた記事の自動保存はオフです')
+   if(handle===file)statusNews.textContent='学習候補 07 に反映 · '+file.name+(recordNews.checked?'':' ／ 開いた記事の自動保存はオフです')
   }catch{if(handle===file){disconnect();statusNews.textContent='ファイル更新に失敗。JSON保存をご利用ください。'}}
  });
  return writes
@@ -711,6 +739,7 @@ function rememberNews(r,i){
 }
 function drawNews(){
  const box=$('#learnList');box.replaceChildren();
+ const lessons=new Map(JSON.parse(packet()).AY_NOVA_07.候補.map(x=>[x.ID,x]));
  if(!articles.length)box.textContent=recordNews.checked?'記事を開くとここに追加されます。':'上の自動保存をオンにして始めましょう。';
  for(const item of articles){
   const card=document.createElement('article');
@@ -718,9 +747,11 @@ function drawNews(){
   add('p',item.category+' / '+item.source+' · '+fmt(Date.parse(item.opened)));
   const link=add('a',item.title+' ↗');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
   add('p',item.intro||'紹介文なし · 原文を確認して要点をメモできます。');
+  const lesson=lessons.get(item.id);
+  if(lesson)add('p','AY NOVA 07 · '+lesson.状態+' ｜ '+lesson.期待する応答);
   const note=add('textarea','');note.value=item.note||'';note.maxLength=1200;note.placeholder='記事の要点、疑問、検証したいこと';note.setAttribute('aria-label','要点メモ');
   note.oninput=()=>{item.note=note.value;try{localStorage.setItem(novaKey,JSON.stringify(articles))}catch{statusNews.textContent='メモの保存に失敗しました。'}};
-  note.onchange=saveNews;
+  note.onchange=()=>{saveNews();const row=JSON.parse(packet()).AY_NOVA_07.候補.find(x=>x.ID===item.id);if(row&&lesson)note.previousElementSibling.textContent="AY NOVA 07 · "+row.状態+" ｜ "+row.期待する応答};
   add('button','削除').onclick=()=>{articles=articles.filter(x=>x!==item);saveNews();drawNews()};
   box.append(card)
  }
