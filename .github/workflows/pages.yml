@@ -60,6 +60,42 @@ jobs:
               console.log('Live page HTTP',response.status());
               assert.equal(response.status(),200);
               await page.locator('.row').first().waitFor();
+              assert.equal(await page.title(),'AY NOVA Browser');
+              assert.equal(await page.locator('#novaBar form').getAttribute('action'),'https://www.google.com/search');
+              assert.equal(await page.locator('#novaBar input').getAttribute('name'),'q');
+              const visit=()=>page.locator('#list .row').first().evaluate(a=>{
+                a.addEventListener('click',e=>e.preventDefault(),{once:true});
+                a.click();
+              });
+              await visit();
+              assert.equal(await page.locator('#learnCount').innerText(),'OFF');
+              await page.click('#learnOpen');
+              await page.check('#recordNews');
+              await page.keyboard.press('Escape');
+              await visit();await visit();
+              assert.equal(await page.locator('#learnCount').innerText(),'1');
+              for(const width of [390,1280]){
+                await page.setViewportSize({width,height:844});
+                await page.click('#learnOpen');
+                await page.fill('#learnList textarea','test memo');
+                await page.locator('#learnList textarea').blur();
+                assert.ok(await page.locator('#learn').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+                const download=page.waitForEvent('download');
+                await page.click('#exportNews');
+                const file=await download;
+                const records=JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8')).候補;
+                assert.equal(records.length,1);
+                assert.equal(records[0].読者メモ,'test memo');
+                assert.ok(records[0].URL.startsWith('https://'));
+                await page.keyboard.press('Escape');
+              }
+              await page.click('#learnOpen');
+              await page.click('#learnList button');
+              assert.equal(await page.locator('#learnCount').innerText(),'0');
+              await page.uncheck('#recordNews');
+              await page.keyboard.press('Escape');
+              await page.evaluate(()=>window.scrollTo(0,0));
+              console.log('NOVA search form, opt-in, deduplication, notes, JSON downloads and removal OK');
               await page.click('#theme');
               assert.ok(await page.locator('body.light').count());
               for (let i=0;i<8;i++){
