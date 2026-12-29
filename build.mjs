@@ -660,7 +660,7 @@ body{padding-bottom:60px}
 <p>このブラウザ内に最新100件を保存。見出し・出典・URL・日時と、取得できた紹介文を記録します。検索語と記事全文は収集しません。共有端末ではご注意ください。</p>
 <details><summary>AY NOVA Lab への渡し方</summary><p>ファイル連携中はJSON内の AY_NOVA_07 に検証問題を自動で記録します。手動で渡す場合は、不要な記事や個人情報を除いてから「JSON保存」で書き出し、AY NOVA Lab のチャットに添付してください。コピーして貼り付けても使えます。記事は出典確認前の検証用です。</p>
 <p id=syncHelp hidden>「ファイル連携」で作業フォルダーに専用の新規JSONを作ると、このタブを開いている間、候補の変更を同じファイルに上書きします。同期先の共有設定に注意してください。次回は権限があれば自動で再接続します。保存した記事はファイルの共有・同期先からも読めます。</p></details>
-<p>選んだ接続先はこのブラウザに記憶し、起動時に再接続します。権限が切れた場合は再許可してください。共有PCでは終了前に接続先を削除してください。</p>
+<p>選んだ接続先はこのブラウザに記憶し、起動時に再接続します。権限が切れたら右下の「再許可」を押してください。個人PCで毎回のアクセスを許可する選択肢が出た場合は、継続して使う場合だけ選んでください。共有PCでは終了前に接続先を削除してください。</p>
 <p id=linkNotice role=status></p><div id=linkTools><button id=retryarticles hidden>記事を再許可</button><button id=retryreceipt hidden>受信を再許可</button><button id=forgetLinks hidden>両方の接続先を削除</button></div>
 <div id=learnActions><button id=exportNews>JSON保存</button><button id=copyNews>コピー</button><button id=syncNews hidden>ファイル連携</button><button id=resumeNews hidden>再接続</button><button id=clearNews>全削除</button></div>
 <div role=status id=learnStatus></div><div id="novaReceiptPanel" style="display:block;padding:12px;border:1px solid var(--line);border-radius:12px;margin:12px 0"><strong>AY NOVA 本体への取り込み</strong> <button hidden id=connectReceipt>取込状況を接続</button><p role=status id=receiptText>未照合。PCの受信ツールを起動し、AY-NOVA-Status.json を選択してください。</p><p>ページ表示中は約5秒ごとに確認。登録は検証用です。記事の真偽確認・正式学習は含みません。</p></div><div id=learnList></div></dialog><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div class=filters id=topics role=group aria-label="コラムのジャンル" hidden>${genres.map(g=>'<button>'+g+'</button>').join('')}</div><div id=list></div><div class=foot><span>AY NOVA Browser　/　0.19.0</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。広告対策の拡張機能は閲覧内容を保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
@@ -953,6 +953,9 @@ function accessLink(key,value){
  }))
 }
 function tokenFor(k){try{return localStorage.getItem(linkKey+k)}catch{return null}}
+function needsGrant(){
+ return Object.keys(novaLinks).find(k=>novaLinks[k].pending&&novaLinks[k].grantNeeded)
+}
 function renderLink(){
  const a=novaLinks.articles,b=novaLinks.receipt,info=status07.textContent||''
  const ok=novaReceipt&&handle&&(info.startsWith('受信照合済み')||info.startsWith('候補なし'))
@@ -969,7 +972,10 @@ function renderLink(){
  if(!msg&&handle&&!recordNews.checked)msg='記事の自動保存オフ'
  if(!msg&&handle&&!novaReceipt)msg='受信状況未接続'
  if(!msg&&!handle&&!recordNews.checked)label='自動保存オフ'
- const text='NOVA ｜ '+(msg?'⚠ '+msg:label)
+ const grant=needsGrant()
+ const action=grant==='articles'?'記事を再許可':grant?'受信を再許可':''
+ badge.title=grant?action+' ・ '+novaLinks[grant].file.name:'学習候補と接続状況を開く'
+ const text='NOVA ｜ '+(grant?'⚠ '+action+' ›':msg?'⚠ '+msg:label)
  if(badge.textContent!==text)badge.textContent=text
  badge.className=msg?'warn':ok?'ok':''
  notice.textContent=[msg,handle?'記事：'+handle.name:'',novaReceipt?'受信：'+novaReceipt.name:''].filter(Boolean).join(' ／ ')
@@ -1022,14 +1028,16 @@ async function hashBytes(bytes){
 }
 function failLink(k,msg){
  clearActive(k)
+ novaLinks[k].grantNeeded=/再許可が必要|接続切れ/.test(msg)
  novaLinks[k].error=msg
  novaLinks[k].pending=!!novaLinks[k].file
- if(k==='articles')statusNews.textContent=msg+'。「再接続」で保存先を確認してください。'
+ if(k==='articles')statusNews.textContent=msg+(novaLinks[k].grantNeeded?'。「記事を再許可」を押してください。':'。「再接続」で保存先を確認してください。')
  renderLink()
 }
 async function restoreLink(k,ask=false){
  const d=novaLinks[k],token=tokenFor(k)
- if(!token&&!d.file)return
+ if((!token&&!d.file)||d.busy)return
+ d.busy=true
  const current=()=>novaLinks[k]===d&&(d.temporary||tokenFor(k)===token)
  const kind=k==='articles'?'記事':'受信'
  try{
@@ -1042,7 +1050,11 @@ async function restoreLink(k,ask=false){
   const file=d.file,opts={mode:modes[k]}
   const permission=ask?await file.requestPermission(opts):await file.queryPermission(opts)
   if(!current())return
-  if(permission!=='granted'){failLink(k,kind+'の再許可が必要');return}
+  if(permission!=='granted'){
+   if(!d.grantNeeded||ask)failLink(k,kind+'の再許可が必要')
+   return
+  }
+  d.grantNeeded=false
   if(k==='articles'){
    const expected=localStorage.getItem(linkKey+k+'.hash')
    const actual=await fingerprint(file)
@@ -1064,7 +1076,24 @@ async function restoreLink(k,ask=false){
    d.error='';d.pending=false;setLink(k,file)
   }
   await refreshReceipt()
- }catch{if(current())failLink(k,kind+'の再接続が必要')}
+ }catch(e){if(current())failLink(k,kind+(e.name==='NotAllowedError'?'の再許可が必要':'の再接続が必要'))}
+ finally{d.busy=false}
+}
+async function retryGranted(){
+ for(const k of Object.keys(novaLinks)){
+  const d=novaLinks[k]
+  if(!d.pending||!d.grantNeeded||d.busy||d.probing)continue
+  d.probing=true
+  try{
+   const state=await d.file.queryPermission({mode:modes[k]})
+   if(state==='granted'&&d===novaLinks[k]&&d.pending&&d.grantNeeded&&!d.busy)await restoreLink(k)
+  }catch{}finally{d.probing=false}
+ }
+}
+async function grantLink(k){
+ await restoreLink(k,true)
+ await retryGranted()
+ if(novaLinks[k].pending&&!$('#learn').open)$('#learnOpen').click()
 }
 async function verifyTarget(file){
  const d=novaLinks.articles
@@ -1081,6 +1110,7 @@ async function savedTarget(file,body){
 }
 async function monitorLinks(){
  if(document.hidden)return
+ await retryGranted()
  const file=handle,revision=receiptRevision
  if(file){
   try{
@@ -1093,10 +1123,14 @@ async function monitorLinks(){
  await refreshReceipt()
  renderLink()
 }
-badge.onclick=()=>$('#learnOpen').click()
+badge.onclick=()=>{
+ const k=needsGrant()
+ if(k)return grantLink(k)
+ $('#learnOpen').click()
+}
 $('#forgetLinks').onclick=()=>Promise.all([forgetLink('articles'),forgetLink('receipt')])
 for(const k of Object.keys(novaLinks)){
- $('#retry'+k).onclick=()=>restoreLink(k,true)
+ $('#retry'+k).onclick=()=>grantLink(k)
  if(window.showOpenFilePicker)restoreLink(k)
 }
 window.addEventListener('storage',e=>{
