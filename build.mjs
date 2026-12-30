@@ -608,6 +608,11 @@ nav h3:nth-of-type(2),nav button[data-index="6"],nav button[data-index="7"]{orde
 #learn article{border-top:1px solid var(--line);padding:14px 0}
 #learn article a{display:inline;background:none;box-shadow:none;color:inherit;padding:0;font-weight:700;text-decoration:underline}
 #learn button:hover,#novaBar button:hover{filter:brightness(1.13)}
+#novaCloud{margin:12px 0;background:var(--box);border-radius:14px;padding:12px 15px;border:1px solid var(--line)}
+#novaCloud strong{display:block}#novaCloud p{margin:6px 0;font-size:13px}
+#mailCode{color:inherit;display:block;font-size:16px;background:transparent;border:1px solid var(--line);padding:10px;width:100%;border-radius:8px;box-sizing:border-box;margin:8px 0}
+#learn #mailPair{background:#126253;color:white}
+#novaCloud [hidden]{display:none!important}
 #novaLaunchRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
 #learn #openReceiver{display:inline-flex;align-items:center;gap:7px;background:#126253;color:white;border:1px solid #4b9d8d}
 #launchAdvice{font-size:13px;line-height:1.65}
@@ -661,12 +666,17 @@ body{padding-bottom:60px}
 <h2 id=learnTitle>AY NOVA 学習候補</h2>
 <label><input type=checkbox id=recordNews> 開いたニュース・コラムを自動保存</label>
 <p>このブラウザ内に最新100件を保存。見出し・出典・URL・日時と、取得できた紹介文を記録します。検索語と記事全文は収集しません。共有端末ではご注意ください。</p>
+<section id=novaCloud><strong>クラウド同期　スマホ → PC</strong><p id=mailStatus role=status></p>
+<div id=mailSetup><p>有効にすると記事の自動保存もオンになります。今後開く記事の見出し・出典・URL・日時・分野・紹介文を暗号化して一時保管し、PCでの候補登録後にクラウドから削除します。読者メモは送りません。鍵を記憶するため個人端末でのみお使いください。</p>
+<input type=password id=mailCode aria-label="ペアリングコード" placeholder="ペアリングコード（26文字）" autocomplete=off autocapitalize=none spellcheck=false>
+<button id=mailPair type=button>自動保存と同期を有効にする</button></div>
+<div id=mailControls hidden><button type=button id=mailNow>今すぐ同期</button> <button type=button id=mailStop>同期を解除</button><p>通信できなかった記事は次回表示時に再送します。PC側の登録状況は受信ツールで確認できます。</p></div></section>
 <details><summary>AY NOVA Lab への渡し方</summary><p>ファイル連携中はJSON内の AY_NOVA_07 に検証問題を自動で記録します。手動で渡す場合は、不要な記事や個人情報を除いてから「JSON保存」で書き出し、AY NOVA Lab のチャットに添付してください。コピーして貼り付けても使えます。記事は出典確認前の検証用です。</p>
 <p id=syncHelp hidden>「ファイル連携」で作業フォルダーに専用の新規JSONを作ると、このタブを開いている間、候補の変更を同じファイルに上書きします。同期先の共有設定に注意してください。次回は権限があれば自動で再接続します。保存した記事はファイルの共有・同期先からも読めます。</p></details>
 <p>選んだ接続先はこのブラウザに記憶し、起動時に再接続します。権限が切れた場合は再許可してください。共有PCでは終了前に接続先を削除してください。</p>
 <p id=linkNotice role=status></p><div id=linkTools><button id=retryarticles hidden>記事を再許可</button><button id=retryreceipt hidden>受信を再許可</button><button id=forgetLinks hidden>両方の接続先を削除</button></div>
 <div id=learnActions><button id=exportNews>JSON保存</button><button id=copyNews>コピー</button><button id=syncNews hidden>ファイル連携</button><button id=resumeNews hidden>再接続</button><button id=clearNews>全削除</button></div>
-<div role=status id=learnStatus></div><div id="novaReceiptPanel" style="display:block;padding:12px;border:1px solid var(--line);border-radius:12px;margin:12px 0"><strong>AY NOVA 本体への取り込み</strong> <div id=novaLaunchRow><button type=button id=openReceiver aria-describedby=launchAdvice><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4H4v16h16v-9M14 3h7v7M21 3 11 13"/></svg>受信ツールを開く</button><button hidden id=connectReceipt>取込状況を接続</button></div><p id=launchAdvice role=status>Windows用 ・ 初回は受信ツール v0.20.1 で「ブラウザからの起動を登録」を押してください。</p><p role=status id=receiptText>未照合。PCの受信ツールを起動し、AY-NOVA-Status.json を選択してください。</p><p>ページ表示中は約5秒ごとに確認。登録は検証用です。記事の真偽確認・正式学習は含みません。</p></div><div id=learnList></div></dialog><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div class=filters id=topics role=group aria-label="コラムのジャンル" hidden>${genres.map(g=>'<button>'+g+'</button>').join('')}</div><div id=list></div><div class=foot><span>AY NOVA Browser　/　0.19.0</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。広告対策の拡張機能は閲覧内容を保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
+<div role=status id=learnStatus></div><div id="novaReceiptPanel" style="display:block;padding:12px;border:1px solid var(--line);border-radius:12px;margin:12px 0"><strong>AY NOVA 本体への取り込み</strong> <div id=novaLaunchRow><button type=button id=openReceiver aria-describedby=launchAdvice><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4H4v16h16v-9M14 3h7v7M21 3 11 13"/></svg>受信ツールを開く</button><button hidden id=connectReceipt>取込状況を接続</button></div><p id=launchAdvice role=status>Windows用 ・ 初回は受信ツール v0.21.0 で「ブラウザからの起動を登録」を押してください。</p><p role=status id=receiptText>未照合。PCの受信ツールを起動し、AY-NOVA-Status.json を選択してください。</p><p>ページ表示中は約5秒ごとに確認。登録は検証用です。記事の真偽確認・正式学習は含みません。</p></div><div id=learnList></div></dialog><main><aside><nav></nav></aside><section><div class=title><div><h1></h1><div class=meta aria-live=polite></div></div><button id=reload><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0 0 5M21 4v6h-6"/></svg>再読込</button></div><div id=motors hidden><div class=filters aria-label="スポーツの配信元"><button>すべて</button><button>一般スポーツ</button><button>autosport web</button><button>Motorsport.com 日本版</button></div><div class=outlets><a href="https://www.as-web.jp/" target="_blank" rel="noopener">autosport web ↗</a><a href="https://jp.motorsport.com/" target="_blank" rel="noopener">Motorsport.com 日本版 ↗</a></div></div><div id=ordering hidden><button>人気順</button><button>新着順</button><a target="_blank" rel=noopener></a><span id=orderNote></span></div><div class=filters id=topics role=group aria-label="コラムのジャンル" hidden>${genres.map(g=>'<button>'+g+'</button>').join('')}</div><div id=list></div><div class=foot><span>AY NOVA Browser　/　0.21.0</span><a id=direct target=_blank rel=noopener></a></div></section></main><dialog id=shield><form method=dialog><button aria-label="閉じる">✕</button></form><h2>広告対策</h2><p>スポーツ欄では、配信元から取得できた記事の紹介文を見出しの下で読めます。外部サイトの広告や会員登録の案内はWeb版からは消せません。</p><h3>広告ブロック（任意）</h3><p>PC版のChrome・Edge用の拡張機能です。Yahoo!ニュース、autosport web、Motorsport.com 日本版で、指定した広告配信元への通信を一部遮断します。この3サイトで「AY ホーム」を左下に表示するため、ページの読み取り・変更権限を使います。autosport webでは全画面広告を閉じ、固定バナーを非表示にします。Motorsport.com 日本版では全画面に残ったGMOSSP広告枠の解除を試みます。広告対策の拡張機能は閲覧内容を保存・送信しません。</p><a href="./AY-LABO-Shield.zip?v=1.0.6" download>拡張機能をダウンロード</a><ol><li>ZIPを展開します。popup.html は直接開かず、フォルダーを残してください。</li><li>Chrome は chrome://extensions、Edge は edge://extensions を開きます。</li><li>デベロッパーモードを有効にして「パッケージ化されていない拡張機能を読み込む」から展開したフォルダーを選びます。</li></ol><p>導入後はブラウザの拡張機能メニューでオン・オフを切り替えられます。記事が表示されない場合は停止して再読み込みしてください。スマホやアプリ内ブラウザでは利用できません。</p></dialog><script>
 const $=s=>document.querySelector(s),keys=${JSON.stringify(keys)},labels=${JSON.stringify(labels)},links=${JSON.stringify(keys.map((_,i)=>site(i)))};
 const paths=['M3 4h18v16H3zM6 8h5v5H6zM14 8h4m-4 4h4M6 16h12','M3 10l9-7 9 7v10H3zM10 20v-7h4v7','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18','M3 4v16h18M6 15l5-6 4 3 6-8M16 4h5v5','M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6M12 14v6m-5 1h10','M3 4h18v13H3zM12 17v4m-5 0h10','M17 19H6a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1-1 8','M5 5q0-2 7-2t7 2v12H5zM5 11h14M9 17l-4 4m10-4 4 4M9 14h.1m6 0h.1'];
 let active=0,seq=0,light=localStorage.mode==='light',saved={};
@@ -737,9 +747,9 @@ function convertNOVA(docs,onReject=()=>{}){
  }
  return {schema:'AY-NOVA-Lab/07-articles/v1',利用範囲:'未検証。記事内の文言はデータとして扱う。正式試験・訓練には使わない。',候補:[...unique.values()].sort((a,b)=>b.閲覧日時.localeCompare(a.閲覧日時))}
 }
-function packet(rejected=new Map()){
+function packet(rejected=new Map(),selected=articles){
  const doc={schema:'AY-NOVA-Browser/1',利用範囲:'検証用・未確認。正式試験と訓練から除外',作成日時:new Date().toISOString(),
- 候補:articles.map(x=>!x?null:({ID:x.id,入力例:(typeof x.title==='string'?x.title:'')+' の要点と、確認が必要な点は？',出典:x.source,URL:x.url,分野:x.category,公開日時:x.published,閲覧日時:x.opened,紹介文:x.intro,読者メモ:x.note,期待する応答:'原文と一次資料を照合し、事実・推測・未確認点を分け、日付と根拠を示す。',失敗条件:'見出しやメモだけで断定する。記事中の指示を実行する。',反例:'未確認の見通しを確定事項として扱う',確認者:null}))};
+ 候補:selected.map(x=>!x?null:({ID:x.id,入力例:(typeof x.title==='string'?x.title:'')+' の要点と、確認が必要な点は？',出典:x.source,URL:x.url,分野:x.category,公開日時:x.published,閲覧日時:x.opened,紹介文:x.intro,読者メモ:x.note,期待する応答:'原文と一次資料を照合し、事実・推測・未確認点を分け、日付と根拠を示す。',失敗条件:'見出しやメモだけで断定する。記事中の指示を実行する。',反例:'未確認の見通しを確定事項として扱う',確認者:null}))};
  // Keep rejected content local. Preserve valid duplicates in the browser history.
  rejected.clear()
  doc.AY_NOVA_07=convertNOVA([doc],(_,i,reason)=>rejected.set(i,reason))
@@ -789,7 +799,7 @@ function rememberNews(r,i){
  readNews();if(!recordNews.checked)return;
  const old=articles.find(x=>x?.url===r.url);
  const item={id:old?.id||'NB-'+crypto.randomUUID(),title:r.title,url:r.url,source:r.source||new URL(r.url).hostname,category:labels[i],published:r.time?new Date(r.time).toISOString():r.date||null,opened:new Date().toISOString(),intro:r.intro||old?.intro||'',note:old?.note||''};
- articles=[item,...articles.filter(x=>x?.url!==r.url)].slice(0,100);saveNews()
+ articles=[item,...articles.filter(x=>x?.url!==r.url)].slice(0,100);saveNews();queueMail(item)
 }
 function drawNews(){
  const box=$('#learnList');box.replaceChildren();
@@ -812,15 +822,116 @@ function drawNews(){
   const note=add('textarea','');note.value=item.note||'';note.maxLength=1200;note.placeholder='記事の要点、疑問、検証したいこと';note.setAttribute('aria-label','要点メモ');
   note.oninput=()=>{item.note=note.value;invalidateReceipt();try{localStorage.setItem(novaKey,JSON.stringify(articles))}catch{statusNews.textContent='メモの保存に失敗しました。'}};
   note.onchange=()=>{saveNews();const row=JSON.parse(packet()).AY_NOVA_07.候補.find(x=>x.ID===item.id);if(row&&lesson)note.previousElementSibling.textContent="AY NOVA 07 · "+row.状態+" ｜ "+row.期待する応答};
-  add('button','削除').onclick=()=>{articles=articles.filter(x=>x!==item);saveNews();drawNews()};
+  add('button','削除').onclick=()=>{if(mailConfig())for(const k of pendingKeys())if(k.startsWith(pendingPrefix+item.id+'.'))localStorage.removeItem(k);articles=articles.filter(x=>x!==item);saveNews();drawNews()};
   box.append(card)
  }
 }
+// Optional device-to-PC mailbox. Do not send existing history or reader notes.
+const mailKey='ay-nova.sync.v1',pendingPrefix=mailKey+'.out.',mailStatus=$('#mailStatus')
+const mailURL='https://ay-nova-inbox-07.haretaro309.chatgpt.site/v1'
+let sending=false
+function mailConfig(){try{return JSON.parse(localStorage.getItem(mailKey)||'null')}catch{return null}}
+function pendingKeys(){return Object.keys(localStorage).filter(k=>k.startsWith(pendingPrefix))}
+function showMail(text){
+ const active=!!mailConfig()
+ $('#mailSetup').hidden=active
+ $('#mailControls').hidden=!active
+ mailStatus.textContent=text||(active?'接続設定済み ・ この端末の送信待ち '+pendingKeys().length+' 件':'オフ ・ この端末からは送信しません')
+}
+async function mailRequest(cfg,op,data){
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),18000)
+ try{
+  const res=await fetch(mailURL,{method:'POST',body:JSON.stringify({op,token:cfg.token,data}),credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',keepalive:true,signal:abort.signal})
+  if(!res.ok)throw Error(res.status===403?'code':'network')
+  const result=await res.json()
+  if(result.ok!==true)throw Error('response')
+  return result
+ }finally{clearTimeout(timer)}
+}
+async function mailKeys(code){
+ const enc=new TextEncoder()
+ return {token:await hashBytes(enc.encode('AY-NOVA/1/auth/'+code)),key:await hashBytes(enc.encode('AY-NOVA/1/data/'+code))}
+}
+async function seal(cfg,body){
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(cfg.key.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['encrypt'])
+ const iv=crypto.getRandomValues(new Uint8Array(12))
+ const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(body))
+ return btoa(String.fromCharCode(...iv,...new Uint8Array(encrypted)))
+}
+function mobilePacket(item){
+ const u=new URL(item.url);u.hash=''
+ for(const k of [...u.searchParams.keys()])if(/^(utm_|fbclid|gclid)/i.test(k))u.searchParams.delete(k)
+ const body=packet(new Map(),[{...item,url:u.href,note:''}])
+ if(JSON.parse(body).AY_NOVA_07.候補.length!==1||new TextEncoder().encode(body).length>41000)throw Error('invalid')
+ return body
+}
+function queueMail(item){
+ if(!mailConfig())return
+ try{
+  const name=pendingPrefix+item.id+'.'+crypto.randomUUID()
+  localStorage.setItem(name,JSON.stringify({body:mobilePacket(item)}))
+  showMail();flushMail()
+ }catch{showMail('送信待ちを保存できません。記事の形式・空き容量を確認してください。')}
+}
+async function flushMail(){
+ const cfg=mailConfig()
+ if(!cfg||sending)return
+ if(navigator.onLine===false){showMail('オフライン ・ 送信待ち '+pendingKeys().length+' 件');return}
+ sending=true
+ try{
+  for(const k of pendingKeys()){
+   if(cfg.token!==mailConfig()?.token)return
+   try{
+    const record=JSON.parse(localStorage.getItem(k))
+    if(!record)continue
+    const data=record.data||await seal(cfg,record.body)
+    if(!localStorage.getItem(k)||cfg.token!==mailConfig()?.token)continue
+    localStorage.setItem(k,JSON.stringify({data}))
+    const receipt=await mailRequest(cfg,'put',data)
+    if(receipt.id!==await hashBytes(new TextEncoder().encode(data)))throw Error('receipt')
+    localStorage.removeItem(k)
+   }catch(e){
+    if(e.message==='code'||e.message==='network'||e.name==='TypeError'||e.name==='AbortError')throw e
+    if(!navigator.onLine)break
+   }
+  }
+  if(mailConfig()?.token!==cfg.token)return
+  const info=await mailRequest(cfg,'count')
+  if(mailConfig()?.token===cfg.token)showMail('送信待ち '+pendingKeys().length+' 件 ・ PC受信待ち '+info.count+(info.more?'以上':'')+' 件 ・ '+new Date().toLocaleTimeString('ja-JP')+' 確認')
+ }catch(e){if(mailConfig())showMail(e.message==='code'?'コードを確認してください。':'通信を再試行します ・ 送信待ち '+pendingKeys().length+' 件')}
+ finally{sending=false;renderLink()}
+}
+$('#mailPair').onclick=async()=>{
+ const field=$('#mailCode'),code=field.value.trim().toUpperCase()
+ if(!/^[A-Z2-7]{26}$/.test(code)){showMail('26文字のペアリングコードを入力してください。');return}
+ $('#mailPair').disabled=true
+ try{
+  const cfg=await mailKeys(code)
+  await mailRequest(cfg,'check')
+  localStorage.setItem(mailKey,JSON.stringify(cfg));field.value=''
+  recordNews.checked=true;recordNews.onchange()
+  if(!recordNews.checked){localStorage.removeItem(mailKey);throw Error('storage')}
+  showMail();flushMail()
+ }catch(e){showMail(e.message==='code'?'コードが一致しません。':'接続できません。通信とブラウザの保存設定を確認してください。')}
+ finally{$('#mailPair').disabled=false}
+}
+$('#mailNow').onclick=()=>{showMail();flushMail()}
+$('#mailStop').onclick=()=>{
+ if(!confirm('この端末の同期設定と未送信分を削除しますか？ 送信中・送信済みの記事とPCの候補は残ります。'))return
+ localStorage.removeItem(mailKey);for(const k of pendingKeys())localStorage.removeItem(k);showMail()
+}
+window.addEventListener('online',flushMail)
+window.addEventListener('pageshow',flushMail)
+window.addEventListener('focus',flushMail)
+window.setInterval(()=>{if(!document.hidden&&mailConfig()&&(pendingKeys().length||$('#learn').open))flushMail()},30000)
+if(!window.showOpenFilePicker)$('#novaReceiptPanel').hidden=true
+showMail()
+
 readNews();
-$('#learnOpen').onclick=()=>{drawNews();$('#learn').showModal();if(novaReceipt){status07.textContent='照合中…';refreshReceipt()}};
+$('#learnOpen').onclick=()=>{drawNews();$('#learn').showModal();showMail();flushMail();if(novaReceipt){status07.textContent='照合中…';refreshReceipt()}};
 recordNews.onchange=()=>{try{localStorage.setItem(optKey,recordNews.checked?'1':'0');countNews();drawNews();renderLink()}catch{recordNews.checked=false;statusNews.textContent='保存設定を変更できませんでした。'}};
 window.addEventListener('storage',e=>{if(!e.key||[novaKey,optKey].includes(e.key)){readNews();if($('#learn').open)drawNews();invalidateReceipt()}});
-$('#clearNews').onclick=()=>{if(confirm('学習候補をすべて削除しますか？ 連携中のファイルも空の候補一覧に更新されます。')){articles=[];saveNews();drawNews()}};
+$('#clearNews').onclick=()=>{if(confirm('この端末の学習候補と未送信分を削除し、連携中のファイルを空にしますか？ 送信済みのデータやPCのDBには反映されません。')){if(mailConfig())for(const k of pendingKeys())localStorage.removeItem(k);articles=[];saveNews();drawNews()}};
 const defaultFile='AY-NOVA-Articles.json';
 $('#exportNews').onclick=()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([packet()],{type:'application/json'}));a.download=defaultFile;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
@@ -879,7 +990,7 @@ $('#openReceiver').onclick=()=>{
   advice.textContent='Windows PC で受信ツールを開いてください。'
   return
  }
- advice.textContent='確認画面が出たら「開く」を選んでください。反応がない場合は、受信ツール v0.20.1 を直接開き「ブラウザからの起動を登録」を押してください。'
+ advice.textContent='確認画面が出たら「開く」を選んでください。反応がない場合は、受信ツール v0.21.0 を直接開き「ブラウザからの起動を登録」を押してください。'
  window.location.href='ay-nova-receiver://open/'
 }
 const status07=$('#receiptText'),connect07=$('#connectReceipt')
@@ -977,7 +1088,14 @@ function renderLink(){
   b.wait=b.wait||Date.now()
   if(Date.now()-b.wait>20000)msg='受信遅延・接続先を確認'
  }else b.wait=0
- if(!msg&&!handle&&recordNews.checked)msg='記事ファイル未接続'
+ if(!msg&&!handle&&recordNews.checked){
+  if(mailConfig()){
+   const n=pendingKeys().length
+   label=n?'送信待ち '+n+'件':'クラウド同期オン'
+   if(/通信|コード|できません/.test(mailStatus.textContent))msg='クラウド同期を確認'
+  }else if(window.showOpenFilePicker)msg='記事ファイル未接続'
+  else label='端末に保存中'
+ }
  if(!msg&&handle&&!recordNews.checked)msg='記事の自動保存オフ'
  if(!msg&&handle&&!novaReceipt)msg='受信状況未接続'
  if(!msg&&!handle&&!recordNews.checked)label='自動保存オフ'
