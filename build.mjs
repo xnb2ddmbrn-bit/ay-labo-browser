@@ -113,8 +113,34 @@ function hourForecast(html){
  return {hourly,hours}
 }
 
+// Parse the forecast's structured daily cards; never depend on zero-padded dates
+// or on a fixed number of characters between the high, low and rain values.
+function dailyForecast(html,now=Date.now()){
+ const rows=[]
+ const plain=s=>clean(s).normalize('NFKC').replace(/\s+/g,'')
+ for(const [offset,kind] of ['today','tomorrow'].entries()){
+  const card=html.match(new RegExp('<section\\b[^>]*class=["\'][^"\']*\\b'+kind+'-weather\\b[^"\']*["\'][^>]*>([\\s\\S]*?)<\\/section>','i'))?.[1]
+  if(!card)continue
+  const date=plain(card.match(/<div\b[^>]*class=["'][^"']*\bdate-box\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1]).match(/(\d{1,2})月(\d{1,2})日/)
+  const d=new Date(now+32400000+offset*86400000),month=d.getUTCMonth()+1,day=d.getUTCDate()
+  if(!date||Number(date[1])!==month||Number(date[2])!==day)continue
+  const condition=plain(card.match(/<p\b[^>]*class=["'][^"']*\bweather-telop\b[^"']*["'][^>]*>([\s\S]*?)<\/p>/i)?.[1])
+  const temperature=type=>{
+   const cell=card.match(new RegExp('<dd\\b[^>]*class=["\'][^"\']*\\b'+type+'-temp\\b[^"\']*["\'][^>]*>([\\s\\S]*?)<\\/dd>','i'))?.[1]
+   const value=plain(cell?.match(/<span\b[^>]*class=["'][^"']*\bvalue\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)?.[1])
+   return /^-?\d+(?:\.\d+)?$/.test(value)?Number(value):null
+  }
+  const high=temperature('high'),low=temperature('low')
+  if(!condition||!/[晴曇雨雪雷霧]/.test(condition)||condition.length>24||high===null||low===null||high<low)continue
+  const rainRow=card.match(/<tr\b[^>]*class=["'][^"']*\brain-probability\b[^"']*["'][^>]*>([\s\S]*?)<\/tr>/i)?.[1]||''
+  const rain=[...rainRow.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>plain(m[1]).match(/^(\d{1,3})%$/)?.[1]).filter(v=>v!==undefined).map(Number).filter(v=>v<=100)
+  rows.push({title:month+'月'+day+'日　'+condition,source:'最高 '+high+'℃　最低 '+low+'℃'+(rain.length?'　降水確率 最大 '+Math.max(...rain)+'%':''),url:weather})
+ }
+ return rows
+}
+
 async function region(i,fresh){
- let html=await get(i===6?weather:'https://transit.yahoo.co.jp/diainfo/area/4',fresh);
+ const html=await get(i===6?weather:'https://transit.yahoo.co.jp/diainfo/area/4',fresh);
  let rows=[];
  if(i===7){
  for(const m of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){
@@ -122,15 +148,9 @@ async function region(i,fresh){
  if(cells[0]==='横須賀線'&&cells[1])rows.push({title:cells[1],source:cells[2],url:train});
  }
  }else{
- const plain=clean(html.replace(/<!--[^]*?-->/g,'').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'')).normalize('NFKC').replace(/\s/g,'');
- for(let n=0;n<2;n++){
- let d=new Date(Date.now()+32400000+n*86400000),day=(n?'明日':'今日')+(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';
- let p=plain.indexOf(day);if(p<0)continue;
- let m=plain.slice(p,p+340).replace(/最高気温/g,'最高').replace(/最低気温/g,'最低').match(/([晴曇雪雨雷吹風霧時々のちれり一部所強弱みぞ]+)最高(-?[\d.]+)°C.{0,30}?最低(-?[\d.]+)°C.{0,120}?降水確率([0-9%ー–—-]+)/);
- if(m){let rain=m[4].match(/\d+(?=%)/g);rows.push({title:day.replace(/今日|明日/,'')+'　'+m[1],source:'最高 '+m[2]+'℃　最低 '+m[3]+'℃'+(rain?'　降水確率 最大 '+Math.max(...rain)+'%':''),url:weather})}
+ rows=dailyForecast(html)
  }
- }
- if(!rows.length)throw Error();return {rows,...(i===6?hourForecast(html):{}),source:i===6?'tenki.jp':'Yahoo!路線情報'}
+ if(!rows.length)throw Error(i===6?'No current daily forecast cards':'No train rows');return {rows,...(i===6?hourForecast(html):{}),source:i===6?'tenki.jp':'Yahoo!路線情報'}
 }
 
 const motorSources=[
