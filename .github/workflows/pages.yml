@@ -60,7 +60,8 @@ jobs:
               console.log('Live page HTTP',response.status());
               assert.equal(response.status(),200);
               await page.locator('.row').first().waitFor();
-              assert.equal(await page.title(),'AY NOVA Browser');
+              assert.equal(await page.title(),'AY Browser');
+              assert.equal(await page.locator('#novaLink, #mailPair, #syncNews, #connectReceipt, #openReceiver, #novaReceiptPanel').count(),0);
               assert.equal(await page.locator('#novaBar form').getAttribute('action'),'https://www.google.com/search');
               assert.equal(await page.locator('#novaBar input').getAttribute('name'),'q');
               const visit=()=>page.locator('#list .row').first().evaluate(a=>{
@@ -83,7 +84,7 @@ jobs:
                 const download=page.waitForEvent('download');
                 await page.click('#exportNews');
                 const file=await download;
-                const records=JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8')).候補;
+                const records=JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8')).記事;
                 assert.equal(records.length,1);
                 assert.equal(records[0].読者メモ,'test memo');
                 assert.ok(records[0].URL.startsWith('https://'));
@@ -95,7 +96,7 @@ jobs:
               await page.uncheck('#recordNews');
               await page.keyboard.press('Escape');
               await page.evaluate(()=>window.scrollTo(0,0));
-              console.log('NOVA search form, opt-in, deduplication, notes, JSON downloads and removal OK');
+              console.log('AY Browser search, local opt-in, deduplication, notes, JSON downloads and removal OK');
               await page.click('#theme');
               assert.ok(await page.locator('body.light').count());
               for (let i=0;i<8;i++){
